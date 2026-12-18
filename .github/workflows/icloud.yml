@@ -1,0 +1,41 @@
+# Every hour, and on demand (Actions > iCloud photos > Run workflow): copies the photographs of the iCloud link or
+# shared album in the ICLOUD_ALBUM secret into photos/icloud, and publishes the site when they changed.
+name: iCloud photos
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: icloud
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run photos
+        env:
+          ICLOUD_ALBUM: ${{ secrets.ICLOUD_ALBUM }}
+      # A push made with the workflow's own token starts no workflow, so the deploy is started by name.
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add photos/icloud
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Copy photographs from iCloud'
+          git push
+          gh workflow run deploy.yml --ref master

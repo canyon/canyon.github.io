@@ -4,9 +4,9 @@ import Base from '../../layouts/Base.astro';
 import Bar from '../../components/Bar.astro';
 import { loadPhotos } from '../../lib/photos';
 
-// The owner's way in: not linked from the site and kept out of search. Uploading needs write access to the repository.
+// The owner's way in: not linked from the site and kept out of search. Both ways in need write access to the repository.
 const REPO = 'https://github.com/canyon/canyon.github.io';
-// What the site shows now, each with the caption it read from its file, to check an upload against.
+// What the site shows now, each with the caption it made, to check a new photograph against.
 const { photos, samples } = await loadPhotos();
 const FIRST = 4; // the first row arrives with the page, the rest as they scroll in
 ---
@@ -17,31 +17,48 @@ const FIRST = 4; // the first row arrives with the page, the rest as they scroll
     <div class="intro">
       <h1 data-load style="--d:100ms">Add photographs</h1>
       <p class="lead" data-load style="--d:220ms">
-        Drop the files into the photos folder on GitHub. The site shows them a few minutes later, newest first.
+        Select them in Photos, on an iPhone or a Mac, then choose Share and Copy iCloud Link. Paste the link into the <a
+          href={`${REPO}/settings/secrets/actions/ICLOUD_ALBUM`}>ICLOUD_ALBUM secret</a> and press Copy them now: minutes
+        later the site shows them, newest first.
       </p>
-      <a class="button" href={`${REPO}/upload/master/photos`} data-load style="--d:300ms">Upload on GitHub</a>
+      <div class="actions" data-load style="--d:300ms">
+        <a class="button" href={`${REPO}/actions/workflows/icloud.yml`}>Copy them now</a>
+        <a href={`${REPO}/upload/master/photos`}>Or upload files on GitHub</a>
+      </div>
     </div>
-    <div class="body">
+    <section class="body" aria-labelledby="how-title">
+      <h2 id="how-title" data-load style="--d:340ms">How it works</h2>
       <ol class="notes" data-load style="--d:360ms">
+        <li>Copy them now opens the iCloud photos workflow on GitHub; press Run workflow there. It also runs on its own every hour.</li>
         <li>
-          JPEG, PNG, WebP or AVIF, up to 25 MB each, which is GitHub’s limit in the browser. Export HEIC from a phone as
-          JPEG first.
+          Each iCloud link is copied once, into a folder of its own under photos/icloud, so a new link adds to what the
+          site shows. Apple ends a link after 30 days; its photographs stay.
         </li>
         <li>
-          The caption comes from the file: its title, city and country (set them in Lightroom, Apple Photos or any
-          editor that writes IPTC or XMP), the date taken, camera, lens, focal length, aperture, shutter and ISO.
+          Every copy is saved without its metadata, so the GPS position iCloud keeps in the file never reaches the
+          public repository. A caption added in Photos becomes the title; date, camera, lens and exposure come from the
+          file. Videos are skipped.
         </li>
         <li>
-          Location never reaches the site, but the repository is public and so are the files in it, metadata included.
-          Remove GPS before uploading a photograph taken at home.
+          To take one down, find its file name below and delete that file from its folder in <a
+            href={`${REPO}/tree/master/photos/icloud`}>photos/icloud</a>.
         </li>
         <li>
-          To take one down, delete it from <a href={`${REPO}/tree/master/photos`}>the photos folder</a>. The samples in
-          photos/samples stop showing once the first photograph of your own is in.
+          A shared album with Public Website on works as well: with its link in the secret, the site follows the album
+          every hour, adding what is posted and dropping what is taken out. The comment written when posting becomes the
+          title (post several at once and only the first gets it).
         </li>
-        <li>On this computer, put the files in site/photos and run <code>npm run dev</code> to see them first.</li>
+        <li>
+          A file uploaded on GitHub stays as it is: JPEG, PNG, WebP or AVIF up to 25 MB, captioned from its IPTC or XMP
+          title, city and country. The repository is public, metadata included, so remove GPS from one taken at home
+          first. Delete it from <a href={`${REPO}/tree/master/photos`}>the photos folder</a> to take it down.
+        </li>
+        <li>
+          The samples in photos/samples stop showing once the first photograph of your own is in. To see new ones on
+          this computer first: <code>ICLOUD_ALBUM='…' npm run photos</code>, then <code>npm run dev</code>.
+        </li>
       </ol>
-    </div>
+    </section>
     <section class="now" aria-labelledby="now-title">
       <div class="now-head">
         <h2 id="now-title" data-load style="--d:340ms">On the site now</h2>
@@ -49,7 +66,7 @@ const FIRST = 4; // the first row arrives with the page, the rest as they scroll
           {
             samples
               ? `${photos.length} samples, shown until the first photograph of yours is in.`
-              : `${photos.length} photographs, newest first, each with the caption read from its file.`
+              : `${photos.length} photographs, newest first, each with its caption.`
           }
         </p>
       </div>
@@ -103,7 +120,11 @@ const FIRST = 4; // the first row arrives with the page, the rest as they scroll
     line-height: 1.3;
   }
 
-  .button {
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 32px;
     margin-top: 40px;
   }
 
@@ -115,6 +136,7 @@ const FIRST = 4; // the first row arrives with the page, the rest as they scroll
   .notes {
     display: grid;
     gap: 16px;
+    margin-top: 24px;
   }
 
   .now {

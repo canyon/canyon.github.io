@@ -1,5 +1,6 @@
-// The gallery's photographs: every image file dropped into /photos, newest first, with the camera settings read
-// from its EXIF. Until the first one arrives the gallery shows the credited samples in /photos/samples.
+// The gallery's photographs: every image file dropped into /photos and every one copied from iCloud into a folder
+// under /photos/icloud, newest first, with the camera settings read from its EXIF. Until the first one arrives the
+// gallery shows the credited samples in /photos/samples.
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import exifr from 'exifr';
@@ -28,7 +29,13 @@ export interface Photo {
   credit?: Credit;
 }
 
-const OWN = import.meta.glob<ImageMetadata>('/photos/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}', {
+const OWN = import.meta.glob<ImageMetadata>(
+  ['/photos/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}', '/photos/icloud/*/*.jpg'],
+  { eager: true, import: 'default' },
+);
+// The copies from iCloud (scripts/icloud.mjs) carry no metadata, so no GPS position reaches the public repository;
+// the tags read from each original before that are kept in the photos.json beside it.
+const SYNCED = import.meta.glob<Record<string, Record<string, unknown>>>('/photos/icloud/*/photos.json', {
   eager: true,
   import: 'default',
 });
@@ -49,10 +56,13 @@ function exposure(seconds: number): string {
 }
 
 async function readExif(file: string) {
+  const synced = file.startsWith('/photos/icloud/') ? SYNCED[`${path.dirname(file)}/photos.json`]?.[path.basename(file)] : undefined;
   // gps: false keeps positions out of the build entirely; the resized images carry no metadata either.
-  const tags = await exifr
-    .parse(path.join(process.cwd(), file), { tiff: true, exif: true, xmp: true, iptc: true, gps: false })
-    .catch(() => undefined);
+  const tags = synced
+    ? { ...synced, DateTimeOriginal: new Date(synced.DateTimeOriginal as string) }
+    : await exifr
+        .parse(path.join(process.cwd(), file), { tiff: true, exif: true, xmp: true, iptc: true, gps: false })
+        .catch(() => undefined);
   if (!tags) return {};
   const make = text(tags.Make);
   const model = text(tags.Model);
