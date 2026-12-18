@@ -67,8 +67,11 @@ async function readExif(file: string) {
   const make = text(tags.Make);
   const model = text(tags.Model);
   const camera = model && make && !model.toLowerCase().startsWith(make.split(' ')[0].toLowerCase()) ? `${make} ${model}` : model ?? make;
+  // A phone names its lens after itself, its focal length and its aperture, which the caption gives already:
+  // "iPhone 16 back dual wide camera 5.96mm f/1.6" shows as "back dual wide camera".
+  const lens = text(tags.LensModel);
   const settings = [
-    text(tags.LensModel),
+    model && lens?.startsWith(model) ? lens.slice(model.length).replace(/\s+[\d.]+mm f\/[\d.]+$/, '').trim() : lens,
     tags.FocalLength && `${Math.round(tags.FocalLength)} mm`,
     tags.FNumber && `f/${tags.FNumber}`,
     tags.ExposureTime && exposure(tags.ExposureTime),
