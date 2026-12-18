@@ -1,0 +1,239 @@
+---
+import Base from '../../layouts/Base.astro';
+import Bar from '../../components/Bar.astro';
+import Footer from '../../components/Footer.astro';
+import PhotoLink from '../../components/PhotoLink.astro';
+import { loadPhotos, type Photo } from '../../lib/photos';
+
+// A contact sheet: rows at one height, each photograph at its own proportion. A frame grows in step with its
+// proportion, so every row but the last fills the width and keeps one height; nothing is cropped.
+const { photos, samples } = await loadPhotos();
+const ratio = (p: Photo) => p.image.width / p.image.height;
+// Row heights are 300px, 220px below 900px and 150px on phones; a frame grows to about 1.5× its base width.
+const sizesOf = (p: Photo) => {
+  const at = (h: number) => Math.round(ratio(p) * h * 1.5);
+  return `(max-width: 599px) min(${at(150)}px, 100vw), (max-width: 899px) ${at(220)}px, ${at(300)}px`;
+};
+// About the first screen's worth: these open as the page loads, the rest as they scroll in.
+const FIRST = 8;
+const line = samples
+  ? `These ${photos.length} are samples from Unsplash, standing in until I upload my own. Open one for its title and photographer.`
+  : `${photos.length} so far, newest first. Open one for its place, date and camera settings.`;
+---
+
+<Base title="Photographs, Raymond Pi" description="Photographs by Raymond Pi, each with its place, date and camera settings.">
+  <Bar />
+  <main class="page">
+    <div class="head">
+      <h1><span class="line"><span data-line>Photographs</span></span></h1>
+      <div class="intro">
+        <p class="lead" data-load style="--d:300ms">Photographs I take away from work.</p>
+        <p data-load style="--d:380ms">{line}</p>
+        {
+          photos.length > 0 && (
+            <a class="button" href={photos[0].large.src} data-start data-load style="--d:460ms">
+              View full screen
+            </a>
+          )
+        }
+      </div>
+    </div>
+    <ul class="sheet" data-lightbox>
+      {
+        photos.map((p, i) => (
+          <li
+            style={`--r:${ratio(p).toFixed(4)};--i:${i < FIRST ? i : i % 4}`}
+            data-open={i < FIRST || undefined}
+            data-reveal={i >= FIRST || undefined}
+          >
+            <PhotoLink photo={p} widths={[320, 480, 720, 960, 1280]} sizes={sizesOf(p)} />
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import '../../scripts/lightbox';
+
+  // The button opens the first photograph in the lightbox; without the script it links to the photograph itself.
+  document.querySelector('[data-start]')?.addEventListener('click', (e) => {
+    const first = document.querySelector<HTMLElement>('[data-lightbox] a');
+    if (!first) return;
+    e.preventDefault();
+    first.click();
+  });
+</script>
+
+<style>
+  .page {
+    padding: 72px var(--margin) 160px;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--column-gap);
+    align-items: end;
+    margin-bottom: 48px;
+  }
+
+  h1 {
+    grid-column: 1 / span 7;
+    font-size: var(--step-display);
+    font-weight: 300;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  .line > span {
+    display: block;
+  }
+
+  .intro {
+    grid-column: 8 / -1;
+    max-width: 34em;
+  }
+
+  .lead {
+    font-size: var(--step-lead);
+    line-height: 1.25;
+  }
+
+  .intro p + p {
+    margin-top: 12px;
+  }
+
+  .intro .button {
+    margin-top: 28px;
+  }
+
+  .sheet {
+    --h: 300px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  /* Takes up the last row's spare width, so its photographs keep the base height. */
+  .sheet::after {
+    content: '';
+    flex-grow: 1000000;
+  }
+
+  .sheet li {
+    flex: calc(var(--r) * 1000) 1 calc(var(--r) * var(--h));
+    min-width: 0;
+    aspect-ratio: var(--r);
+  }
+
+  .sheet :global(a) {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .sheet :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 400ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .sheet :global(a:hover img) {
+      scale: 1.04;
+    }
+  }
+
+  .sheet :global(a:focus-visible) {
+    outline-offset: -2px;
+  }
+
+  /* Arrival (the title and the words rise as in global.css). Each photograph opens from its top edge while the
+     picture settles inside it. The first screen's worth does it on load, settled by 1.2 s; the rest do it as they
+     scroll in (Base.astro's reveal, its fade swapped for the same opening). */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .sheet li[data-open] {
+      animation: shutter-open 700ms var(--ease-in-out) calc(120ms + var(--i) * 50ms) backwards;
+    }
+
+    :global(.js) .sheet li[data-open] :global(img) {
+      animation: shutter-settle 700ms var(--ease-out) calc(120ms + var(--i) * 50ms) backwards;
+    }
+
+    :global(.reveal-ready) .sheet li[data-reveal] {
+      opacity: 1;
+      transform: none;
+      transition: clip-path 900ms var(--ease-in-out) calc(var(--i) * var(--stagger-item));
+    }
+
+    :global(.reveal-ready) .sheet li[data-reveal]:not(:global(.is-in)) {
+      clip-path: inset(0 0 100% 0);
+    }
+
+    :global(.reveal-ready) .sheet li[data-reveal] :global(img) {
+      transition:
+        scale 400ms var(--ease-out),
+        transform 1200ms var(--ease-out) calc(var(--i) * var(--stagger-item));
+    }
+
+    :global(.reveal-ready) .sheet li[data-reveal]:not(:global(.is-in)) :global(img) {
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes shutter-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+
+  @keyframes shutter-settle {
+    from {
+      transform: scale(1.15);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .page {
+      padding-top: 48px;
+    }
+
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    h1,
+    .intro {
+      grid-column: 1;
+    }
+
+    .sheet {
+      --h: 220px;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .page {
+      padding-bottom: 96px;
+    }
+
+    .sheet {
+      --h: 150px;
+      gap: 6px;
+    }
+  }
+</style>

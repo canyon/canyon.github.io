@@ -1,0 +1,136 @@
+---
+import { Image } from 'astro:assets';
+import { record } from '../data/content';
+---
+
+<section class="record" id="experience" aria-labelledby="record-title">
+  <div class="column">
+    <h2 id="record-title" data-reveal>Experience and study</h2>
+    {
+      record.map((g, n) => (
+        <div class="group" id={g.id} data-reveal style={`--i:${Math.min(n + 1, 4)}`}>
+          <h3>{g.word}</h3>
+          <ul>
+            {g.rows.map((r) => (
+              <li class="row">
+                {r.logo ? (
+                  <Image class="mark" src={r.logo} alt="" width={16} height={16} densities={[1, 2]} />
+                ) : (
+                  <span class="mark dot" aria-hidden="true" />
+                )}
+                <span class="name">{r.href ? <a href={r.href}>{r.name}</a> : r.name}</span>
+                <span class="value">{r.value}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .record {
+    padding: 120px var(--margin);
+  }
+
+  .column {
+    width: min(520px, 100%);
+    margin-inline: auto;
+  }
+
+  h2 {
+    margin-bottom: 32px;
+    font-size: var(--step-lead);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .group:not(:last-child) {
+    padding-bottom: 40px;
+  }
+
+  h3 {
+    color: var(--muted);
+    font: inherit;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    align-items: baseline;
+    padding-block: 4px;
+  }
+
+  .mark {
+    align-self: start;
+    width: 16px;
+    height: 16px;
+    margin-top: calc((1.55em - 16px) / 2);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .dot {
+    display: grid;
+    place-items: center;
+  }
+
+  .dot::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .value {
+    padding-left: 16px;
+    color: var(--muted);
+    font-size: var(--step-small);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Two columns once the screen holds two side by side; a group never splits across them. */
+  @media (min-width: 1180px) {
+    .column {
+      width: 1120px;
+      columns: 2;
+      column-gap: 80px;
+    }
+
+    h2 {
+      column-span: all;
+    }
+
+    .group {
+      break-inside: avoid;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .record {
+      padding-block: 96px;
+    }
+
+    .group:not(:last-child) {
+      padding-bottom: 32px;
+    }
+
+    .row {
+      grid-template-columns: 16px minmax(0, 1fr);
+      min-height: 44px;
+      padding-block: 9px;
+    }
+
+    .value {
+      grid-column: 2;
+      padding-left: 0;
+      text-align: left;
+      white-space: normal;
+    }
+  }
+</style>

@@ -1,0 +1,180 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Bar from '../../components/Bar.astro';
+import { loadPhotos } from '../../lib/photos';
+
+// The owner's way in: not linked from the site and kept out of search. Uploading needs write access to the repository.
+const REPO = 'https://github.com/canyon/canyon.github.io';
+// What the site shows now, each with the caption it read from its file, to check an upload against.
+const { photos, samples } = await loadPhotos();
+const FIRST = 4; // the first row arrives with the page, the rest as they scroll in
+---
+
+<Base title="Add photographs, Raymond Pi" description="How to add photographs to this site." noindex>
+  <Bar />
+  <main class="page">
+    <div class="intro">
+      <h1 data-load style="--d:100ms">Add photographs</h1>
+      <p class="lead" data-load style="--d:220ms">
+        Drop the files into the photos folder on GitHub. The site shows them a few minutes later, newest first.
+      </p>
+      <a class="button" href={`${REPO}/upload/master/photos`} data-load style="--d:300ms">Upload on GitHub</a>
+    </div>
+    <div class="body">
+      <ol class="notes" data-load style="--d:360ms">
+        <li>
+          JPEG, PNG, WebP or AVIF, up to 25 MB each, which is GitHub’s limit in the browser. Export HEIC from a phone as
+          JPEG first.
+        </li>
+        <li>
+          The caption comes from the file: its title, city and country (set them in Lightroom, Apple Photos or any
+          editor that writes IPTC or XMP), the date taken, camera, lens, focal length, aperture, shutter and ISO.
+        </li>
+        <li>
+          Location never reaches the site, but the repository is public and so are the files in it, metadata included.
+          Remove GPS before uploading a photograph taken at home.
+        </li>
+        <li>
+          To take one down, delete it from <a href={`${REPO}/tree/master/photos`}>the photos folder</a>. The samples in
+          photos/samples stop showing once the first photograph of your own is in.
+        </li>
+        <li>On this computer, put the files in site/photos and run <code>npm run dev</code> to see them first.</li>
+      </ol>
+    </div>
+    <section class="now" aria-labelledby="now-title">
+      <div class="now-head">
+        <h2 id="now-title" data-load style="--d:340ms">On the site now</h2>
+        <p data-load style="--d:380ms">
+          {
+            samples
+              ? `${photos.length} samples, shown until the first photograph of yours is in.`
+              : `${photos.length} photographs, newest first, each with the caption read from its file.`
+          }
+        </p>
+      </div>
+      <ul class="tiles">
+        {
+          photos.map((p, i) => (
+            <li
+              data-load={i < FIRST || undefined}
+              data-reveal={i >= FIRST || undefined}
+              style={i < FIRST ? `--d:${420 + i * 50}ms` : `--i:${i % 4}`}
+            >
+              <Image
+                src={p.image}
+                alt={p.alt}
+                widths={[320, 480, 640]}
+                sizes="(max-width: 599px) 100vw, (max-width: 899px) 50vw, 25vw"
+              />
+              <p class="file">{p.file}</p>
+              <p>{p.caption || 'No caption: the file holds no title, place, date or camera settings.'}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--column-gap);
+    row-gap: 96px;
+    padding: 72px var(--margin) 120px;
+  }
+
+  .intro {
+    grid-column: 1 / span 6;
+  }
+
+  h1 {
+    font-size: var(--step-display);
+    font-weight: 300;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .lead {
+    margin-top: 32px;
+    font-size: var(--step-lead);
+    line-height: 1.3;
+  }
+
+  .button {
+    margin-top: 40px;
+  }
+
+  .body {
+    grid-column: 8 / -1;
+    max-width: 38em;
+  }
+
+  .notes {
+    display: grid;
+    gap: 16px;
+  }
+
+  .now {
+    grid-column: 1 / -1;
+  }
+
+  .now-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-bottom: 28px;
+  }
+
+  h2 {
+    font-size: var(--step-head);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 48px var(--column-gap);
+    align-items: start;
+  }
+
+  .tiles :global(img) {
+    width: 100%;
+  }
+
+  .file {
+    margin: 12px 0 4px;
+    color: var(--muted);
+    font-size: var(--step-small);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 899px) {
+    .page {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 56px;
+      padding-top: 48px;
+    }
+
+    .intro,
+    .body,
+    .now {
+      grid-column: 1;
+    }
+
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 599px) {
+    .tiles {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

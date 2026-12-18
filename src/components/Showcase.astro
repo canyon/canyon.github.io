@@ -1,0 +1,222 @@
+---
+import { getImage } from 'astro:assets';
+import { showcase } from '../data/content';
+
+// One picture cut across a board of square tiles: 6 × 4 on wide screens, 3 × 6 below 900px. Each photo tile shows
+// its own piece (the background spans the whole board's size, its position picks the piece). The colour tiles sit
+// clear of the connector (wide columns 3–4, narrow column 1) and never touch along an edge.
+type Grid = { cols: number; rows: number };
+type Cell = [col: number, row: number];
+const WIDE: Grid = { cols: 6, rows: 4 };
+const NARROW: Grid = { cols: 3, rows: 6 };
+const colour: { slot: 'heading' | 'action' | number; wide: Cell; narrow?: Cell }[] = [
+  { slot: 'heading', wide: [0, 0], narrow: [0, 0] }, // two columns wide on both boards
+  { slot: 0, wide: [2, 1], narrow: [2, 2] },
+  { slot: 1, wide: [0, 2], narrow: [0, 3] },
+  { slot: 2, wide: [5, 1] }, // the narrow board keeps four colour tiles
+  { slot: 'action', wide: [5, 3], narrow: [2, 5] },
+];
+
+const key = ([c, r]: Cell) => `${c},${r}`;
+const area = ([c, r]: Cell, span = 1) => `${r + 1} / ${c + 1} / auto / span ${span}`;
+const at = ([c, r]: Cell, g: Grid) => `${(c / (g.cols - 1)) * 100}% ${(r / (g.rows - 1)) * 100}%`;
+
+const wideTaken = new Set([...colour.map((t) => key(t.wide)), '1,0']);
+const narrowTaken = new Set([...colour.flatMap((t) => (t.narrow ? [key(t.narrow)] : [])), '1,0']);
+const narrowFree: Cell[] = [];
+for (let r = 0; r < NARROW.rows; r++)
+  for (let c = 0; c < NARROW.cols; c++) if (!narrowTaken.has(key([c, r]))) narrowFree.push([c, r]);
+const pieces: { wide: Cell; narrow?: Cell }[] = [];
+for (let r = 0; r < WIDE.rows; r++)
+  for (let c = 0; c < WIDE.cols; c++) if (!wideTaken.has(key([c, r]))) pieces.push({ wide: [c, r], narrow: narrowFree[pieces.length] });
+
+// Tiles rise in a diagonal wave from the top-left corner.
+const place = (wide: Cell, narrow?: Cell, span = 1) =>
+  [`--wide:${area(wide, span)}`, narrow && `--narrow:${area(narrow, span)}`, `--i:${wide[0] + wide[1]}`].filter(Boolean).join(';');
+const piece = (p: (typeof pieces)[number]) =>
+  [place(p.wide, p.narrow), `--at-wide:${at(p.wide, WIDE)}`, p.narrow && `--at-narrow:${at(p.narrow, NARROW)}`].filter(Boolean).join(';');
+
+const [wide, tall] = await Promise.all([
+  getImage({ src: showcase.wide, width: showcase.wide.width, format: 'webp', quality: 78 }),
+  getImage({ src: showcase.tall, width: showcase.tall.width, format: 'webp', quality: 78 }),
+]);
+---
+
+<section
+  class="showcase"
+  id="diagnostics"
+  aria-labelledby="showcase-title"
+  style={`--pic-wide:url(${wide.src});--pic-tall:url(${tall.src})`}
+>
+  <div class="board">
+    {
+      colour.map((t) => {
+        if (t.slot === 'heading')
+          return (
+            <div class="tile ink" style={place(t.wide, t.narrow, 2)} data-reveal>
+              <h2 id="showcase-title">{showcase.heading}</h2>
+            </div>
+          );
+        if (t.slot === 'action')
+          return (
+            <a class="tile accent" href={showcase.action.href} style={place(t.wide, t.narrow)} data-reveal>
+              <span>{showcase.action.label}</span>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 8v30M12 26l12 12 12-12" />
+              </svg>
+            </a>
+          );
+        return (
+          <div class:list={['tile', 'fact', { 'wide-only': !t.narrow }]} style={place(t.wide, t.narrow)} data-reveal>
+            <p>{showcase.facts[t.slot]}</p>
+          </div>
+        );
+      })
+    }
+    {
+      pieces.map((p, n) => (
+        <div
+          class:list={['tile', 'piece-tile', { 'wide-only': !p.narrow }]}
+          style={piece(p)}
+          role={n === 0 ? 'img' : undefined}
+          aria-label={n === 0 ? showcase.alt : undefined}
+          aria-hidden={n === 0 ? undefined : 'true'}
+          data-reveal
+        >
+          <span class="piece" />
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .showcase {
+    padding: 120px var(--margin);
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tile {
+    position: relative;
+    grid-area: var(--wide);
+    aspect-ratio: 1;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .piece-tile {
+    padding: 0;
+  }
+
+  .piece {
+    position: absolute;
+    inset: 0;
+    background: var(--pic-wide) var(--at-wide) / 600% 400% no-repeat;
+    transition: scale 600ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .piece-tile:hover .piece {
+      scale: 1.08;
+    }
+  }
+
+  .ink {
+    container-type: inline-size;
+    aspect-ratio: auto;
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  /* The heading fills its tile at most, so it never runs past the tile's edge on a mid-sized screen. */
+  .ink h2 {
+    font-size: min(var(--step-head), 16cqi);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .fact {
+    background: var(--surface);
+  }
+
+  .fact p {
+    line-height: 1.3;
+  }
+
+  .accent {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .accent:hover {
+    background: var(--accent-strong);
+    color: var(--accent-ink);
+  }
+
+  .accent svg {
+    align-self: flex-end;
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    transition: translate var(--t-ui) var(--ease-out);
+  }
+
+  .accent:hover svg {
+    translate: 0 6px;
+  }
+
+  @media (max-width: 899px) {
+    .board {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .tile {
+      grid-area: var(--narrow);
+    }
+
+    .wide-only {
+      display: none;
+    }
+
+    .piece {
+      background-image: var(--pic-tall);
+      background-position: var(--at-narrow);
+      background-size: 300% 600%;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .showcase {
+      padding-block: 96px;
+    }
+
+    .tile {
+      padding: 12px;
+    }
+
+    .fact p,
+    .accent {
+      font-size: var(--step-small);
+    }
+
+    .accent svg {
+      width: 28px;
+      height: 28px;
+    }
+  }
+</style>

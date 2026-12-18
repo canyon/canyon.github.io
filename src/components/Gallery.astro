@@ -1,0 +1,236 @@
+---
+import PhotoLink from './PhotoLink.astro';
+import { loadPhotos, type Photo } from '../lib/photos';
+
+const { photos } = await loadPhotos();
+const ratio = (p: Photo) => p.image.width / p.image.height;
+
+// The newest photographs, as many as fit about eight square frames side by side. On wide screens the page holds
+// the row and scrolls it sideways, and a longer row would hold the page for more than three screens.
+const ROW_WIDTH = 8;
+const row: Photo[] = [];
+let width = 0;
+for (const p of photos) {
+  width += ratio(p);
+  if (width > ROW_WIDTH && row.length) break;
+  row.push(p);
+}
+
+// Narrow screens crop every photograph to a 2:3 frame, 34vw or 22vw wide (a wider picture is drawn wider than its
+// frame); wide screens show it whole, 46vh tall.
+const sizesOf = (p: Photo) => {
+  const vw = (w: number) => Math.ceil(w * Math.max(1, ratio(p) / (2 / 3)));
+  return `(max-width: 599px) ${vw(34)}vw, (max-width: 899px) ${vw(22)}vw, ${Math.ceil(ratio(p) * 46)}vh`;
+};
+---
+
+<section class="gallery" id="photographs" aria-labelledby="gallery-title">
+  <div class="stage">
+    <div class="title" data-reveal>
+      <h2 id="gallery-title">Photographs</h2>
+      <a href="/photographs/">All {photos.length}</a>
+    </div>
+    <div class="track" data-drag data-lenis-prevent-horizontal>
+      <ul class="frames" data-lightbox>
+        {
+          row.map((p, i) => (
+            <li data-reveal style={`--i:${Math.min(i, 3)};--r:${ratio(p).toFixed(4)}`}>
+              <PhotoLink photo={p} widths={[240, 360, 480, 720, 960, 1280]} sizes={sizesOf(p)} />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/lightbox';
+
+  // Wide screens with motion allowed hold the row on screen while the page scrolls it sideways, a pixel for a pixel,
+  // until its last photograph reaches the margin. Phones, narrow windows and reduced motion keep the native row.
+  const root = document.querySelector<HTMLElement>('.gallery');
+  const track = root?.querySelector<HTMLElement>('.track');
+  const frames = root?.querySelector<HTMLElement>('.frames');
+  if (root && track && frames) {
+    const wide = matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
+    let dx = 0;
+    let queued = false;
+    const place = () => {
+      queued = false;
+      if (!root.classList.contains('is-pinned')) return;
+      const p = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / dx));
+      frames.style.transform = `translate3d(${(-p * dx).toFixed(1)}px, 0, 0)`;
+    };
+    const measure = () => {
+      root.classList.add('is-pinned'); // measure the row as it is laid out when held
+      frames.style.transform = '';
+      const cs = getComputedStyle(track);
+      dx = frames.offsetWidth - (track.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+      const pin = wide.matches && dx > 0 && dx < innerHeight * 3;
+      root.classList.toggle('is-pinned', pin);
+      root.style.height = pin ? `${innerHeight + dx}px` : '';
+      place();
+    };
+    // Keyboard: Tab into the held row scrolls the page to where the focused photograph is in view.
+    track.addEventListener('focusin', (e) => {
+      const item = (e.target as HTMLElement).closest('li');
+      if (!item || !root.classList.contains('is-pinned')) return;
+      const x = Math.min(dx, Math.max(0, item.offsetLeft - frames.offsetLeft));
+      scrollTo({ top: root.getBoundingClientRect().top + scrollY + x, behavior: 'instant' });
+    });
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(place);
+      },
+      { passive: true },
+    );
+    addEventListener('resize', measure);
+    wide.addEventListener('change', measure);
+    measure();
+  }
+</script>
+
+<style>
+  /* A dark band, the hero's ground again, so the photographs hang on a wall of their own. */
+  .gallery {
+    padding: 120px 0 64px;
+    background: var(--field-1);
+    color: var(--field-1-ink);
+  }
+
+  .gallery :global(a),
+  .gallery :global(a:hover) {
+    color: inherit;
+  }
+
+  .gallery :global(:focus-visible) {
+    outline-color: currentColor;
+  }
+
+  /* The title sits clear of the frames: the photographs change, and words laid over one of them would not stay legible. */
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    width: max-content;
+    margin: 0 var(--margin) 20px;
+  }
+
+  h2 {
+    font-size: var(--step-lead);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .title a {
+    font-size: var(--step-small);
+  }
+
+  .track {
+    padding: 0 var(--margin) 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .track:global(.is-dragging) {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .frames {
+    display: flex;
+    gap: 4vw;
+    width: max-content;
+  }
+
+  .frames li {
+    flex: none;
+    height: 46svh;
+    aspect-ratio: var(--r);
+  }
+
+  .frames :global(a) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: scale 250ms var(--ease-out);
+  }
+
+  .frames :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .frames :global(a:focus-visible) {
+    scale: 1.1;
+  }
+
+  @media (hover: hover) {
+    .frames :global(a:hover) {
+      scale: 1.1;
+    }
+  }
+
+  /* Held (the script above): the stage fills the screen and stays put while the row moves under the title. */
+  .gallery:global(.is-pinned) {
+    padding: 0;
+  }
+
+  .gallery:global(.is-pinned) .stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  .gallery:global(.is-pinned) .track {
+    overflow: visible;
+    cursor: auto;
+  }
+
+  .gallery:global(.is-pinned) .frames {
+    will-change: transform;
+  }
+
+  @media (max-width: 899px) {
+    .track {
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--margin);
+    }
+
+    .frames {
+      gap: 5vw;
+    }
+
+    .frames li {
+      width: 22vw;
+      height: 33vw;
+      aspect-ratio: auto;
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .gallery {
+      padding: 72px 0 48px;
+    }
+
+    .frames li {
+      width: 34vw;
+      height: 51vw;
+    }
+  }
+</style>

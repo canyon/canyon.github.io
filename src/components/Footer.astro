@@ -1,0 +1,269 @@
+---
+import found from '../assets/found/credits.json';
+import { loadPhotos } from '../lib/photos';
+import { emailDomain, emailUser, footer, nav, profile } from '../data/content';
+
+interface Props {
+  /** Credit the found pictures, on the page that shows them. */
+  credits?: boolean;
+}
+
+const { credits = false } = Astro.props;
+const { samples } = await loadPhotos();
+const links = [
+  ...nav.map((n) => ({ label: n.label, href: `/${n.href}` })),
+  { label: 'GitHub', href: profile.github },
+  { label: 'LinkedIn', href: profile.linkedin },
+];
+---
+
+<footer class="footer">
+  <div class="tile statement">
+    <p class="line">{footer.statement}</p>
+    <p>© {new Date().getFullYear()} {profile.legal}</p>
+  </div>
+  <nav class="tile links" aria-label="Footer">
+    <ul>
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    </ul>
+  </nav>
+  <div class="tile time">
+    <p>{profile.city}</p>
+    <p class="clock" data-clock={profile.timeZone}>Eastern Time</p>
+  </div>
+  <div class="tile email">
+    <a href={`mailto:${profile.email}`}>{emailUser}@<wbr />{emailDomain}</a>
+  </div>
+  <div class="tile mark" aria-hidden="true">
+    <span>{profile.name}</span>
+  </div>
+  <a class="tile invite" href={`mailto:${profile.email}`}>
+    <span>{footer.invitation}</span>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38 38 10M16 10h22v22"></path></svg>
+  </a>
+  {
+    credits && (
+      <div class="tile credits">
+        <p>
+          Found pictures:{' '}
+          {
+            found.map((c, i) => (
+              <>
+                {i > 0 && '; '}
+                <a href={c.page}>{c.title}</a> by {c.creator}, <a href={c.licenseUrl}>{c.license}</a>
+              </>
+            ))
+          }, via {found[0].via}.{samples && ' The sample photographs in the gallery are from Unsplash; each caption names its photographer.'}
+        </p>
+      </div>
+    )
+  }
+</footer>
+
+<script>
+  // The city tile tells the time there now.
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
+  if (clock) {
+    const format = new Intl.DateTimeFormat('en-CA', {
+      timeZone: clock.dataset.clock,
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    });
+    const tick = () => (clock.textContent = `${format.format(new Date())} now`);
+    tick();
+    setInterval(tick, 15_000);
+  }
+</script>
+
+<style>
+  .footer {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: 220px 320px;
+    gap: 8px;
+    padding: 0 var(--margin) var(--margin);
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+    background: var(--surface);
+  }
+
+  .statement {
+    grid-column: 1 / span 4;
+    font-size: var(--step-small);
+  }
+
+  .statement .line {
+    font-size: var(--step-lead);
+    line-height: 1.2;
+  }
+
+  .links {
+    grid-column: 5 / span 3;
+    justify-content: flex-start;
+  }
+
+  .links ul {
+    display: grid;
+    gap: 2px;
+  }
+
+  .time {
+    grid-column: 8 / span 2;
+    justify-content: flex-start;
+  }
+
+  .clock {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .email {
+    grid-column: 10 / span 3;
+    justify-content: flex-end;
+    font-size: var(--step-lead);
+    line-height: 1.2;
+  }
+
+  .email a {
+    overflow-wrap: anywhere;
+  }
+
+  .mark {
+    grid-column: 1 / span 8;
+    justify-content: center;
+    align-items: center;
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .mark span {
+    font-size: 9vw;
+    font-weight: 300;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .invite {
+    grid-column: 9 / span 4;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--step-lead);
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color var(--t-hover) ease;
+  }
+
+  .invite:hover {
+    background: var(--accent-strong);
+    color: var(--accent-ink);
+  }
+
+  .invite svg {
+    align-self: flex-end;
+    width: 56px;
+    height: 56px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    transition: translate var(--t-ui) var(--ease-out);
+  }
+
+  .invite:hover svg {
+    translate: 6px -6px;
+  }
+
+  .invite:active {
+    transform: scale(0.98);
+  }
+
+  .credits {
+    grid-column: 1 / -1;
+    max-width: 72ch;
+    color: var(--muted);
+    font-size: var(--step-small);
+    line-height: 1.5;
+  }
+
+  /* The name settles to full size as the footer comes up, locked to the scrollbar. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .mark span {
+        /* Longhands: the minifier folds a timeline into the `animation` shorthand, which Chrome rejects. */
+        animation-name: settle;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 50%;
+      }
+    }
+  }
+
+  @keyframes settle {
+    from {
+      scale: 0.94;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .footer {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      gap: 6px;
+    }
+
+    .mark {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      height: 160px;
+    }
+
+    .mark span {
+      font-size: 13vw;
+    }
+
+    .invite {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      min-height: 160px;
+    }
+
+    .links,
+    .time {
+      grid-column: 1;
+    }
+
+    .email,
+    .statement {
+      grid-column: 2;
+    }
+
+    .links,
+    .email {
+      grid-row: 3;
+    }
+
+    .time,
+    .statement {
+      grid-row: 4;
+    }
+
+    .credits {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .email {
+      font-size: var(--step-body);
+    }
+  }
+</style>
