@@ -1,51 +1,88 @@
 ---
+// Every photograph on the site as a contact sheet: rows at one height, each photograph at its own proportion, so
+// every row but the last fills the width and nothing is cropped. Newest first, filtered by camera.
+import { Maximize2 } from 'lucide-react';
 import Base from '../../layouts/Base.astro';
-import Bar from '../../components/Bar.astro';
-import Footer from '../../components/Footer.astro';
-import PhotoLink from '../../components/PhotoLink.astro';
+import Header from '../../components/site/Header.astro';
+import Footer from '../../components/site/Footer.astro';
+import PhotoLink from '../../components/site/PhotoLink.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { toggleVariants } from '@/components/ui/toggle';
+import { photographs, profile } from '../../data/content';
 import { loadPhotos, type Photo } from '../../lib/photos';
 
-// A contact sheet: rows at one height, each photograph at its own proportion. A frame grows in step with its
-// proportion, so every row but the last fills the width and keeps one height; nothing is cropped.
 const { photos, samples } = await loadPhotos();
 const ratio = (p: Photo) => p.image.width / p.image.height;
-// Row heights are 300px, 220px below 900px and 150px on phones; a frame grows to about 1.5× its base width.
+// Row heights are 150px on phones, 220px on tablets and 300px wider; a frame grows to about 1.5 times its base width.
 const sizesOf = (p: Photo) => {
   const at = (h: number) => Math.round(ratio(p) * h * 1.5);
-  return `(max-width: 599px) min(${at(150)}px, 100vw), (max-width: 899px) ${at(220)}px, ${at(300)}px`;
+  return `(max-width: 767px) min(${at(150)}px, 100vw), (max-width: 1023px) ${at(220)}px, ${at(300)}px`;
 };
-// About the first screen's worth: these open as the page loads, the rest as they scroll in.
-const FIRST = 8;
-const line = samples
-  ? `These ${photos.length} are samples from Unsplash, standing in until I upload my own. Open one for its title and photographer.`
-  : `${photos.length} so far, newest first. Open one for its date and camera settings.`;
+
+// A camera gets a filter once it has taken two of them.
+const counts = new Map<string, number>();
+for (const p of photos) if (p.camera) counts.set(p.camera, (counts.get(p.camera) ?? 0) + 1);
+const cameras = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+const years = photos.flatMap((p) => (p.taken ? [new Date(p.taken).getFullYear()] : []));
+const span = years.length ? [Math.min(...years), Math.max(...years)] : [];
+const summary = [
+  `${photos.length} photographs`,
+  counts.size > 1 && `${counts.size} cameras`,
+  span.length && (span[0] === span[1] ? String(span[0]) : `${span[0]}–${span[1]}`),
+].filter(Boolean);
+const lead = samples
+  ? `These ${photos.length} are samples from Unsplash, standing in until mine arrive. Open one for its title and photographer.`
+  : photographs.page;
+const toggle = toggleVariants({ variant: 'outline', size: 'sm', className: 'gap-2 font-normal' });
 ---
 
-<Base title="Photographs, Raymond Pi" description="Photographs by Raymond Pi, each with its date and camera settings.">
-  <Bar />
-  <main class="page">
-    <div class="head">
-      <h1><span class="line"><span data-line>Photographs</span></span></h1>
-      <div class="intro">
-        <p class="lead" data-load style="--d:300ms">Photographs I take away from work.</p>
-        <p data-load style="--d:380ms">{line}</p>
+<Base title={`Photographs, ${profile.name}`} description={`Photographs by ${profile.name}, each with its date and camera settings.`}>
+  <Header />
+  <main class="rails">
+    <div class="grid gap-x-6 gap-y-8 px-4 pt-14 pb-10 md:grid-cols-12 md:px-6 md:pt-24 md:pb-14">
+      <h1 class="type-display md:col-span-7">
+        <span class="block overflow-hidden pb-[0.06em]"><span class="rise block">Photographs</span></span>
+      </h1>
+      <div class="rise md:col-span-5 md:self-end" style="--i:1">
+        <p class="max-w-[44ch] text-[17px] leading-relaxed text-muted-foreground">{lead}</p>
+        <p class="mt-3 font-mono text-xs text-faint tabular-nums">
+          {summary.map((s, i) => <>{i > 0 && ' · '}<span class="whitespace-nowrap">{s}</span></>)}
+        </p>
         {
           photos.length > 0 && (
-            <a class="button" href={photos[0].large.src} data-start data-load style="--d:460ms">
+            <a href={photos[0].large.src} class={buttonVariants({ size: 'lg', className: 'mt-6 px-4' })} data-start>
+              <Maximize2 strokeWidth={1.5} />
               View full screen
             </a>
           )
         }
       </div>
     </div>
-    <ul class="sheet" data-lightbox>
+
+    {
+      cameras.length > 1 && (
+        <div class="sticky top-14 z-30 flex items-center gap-4 border-y border-border bg-background px-4 py-2.5 md:px-6">
+          <div role="group" aria-label="Filter by camera" class="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+            <button type="button" class={toggle} aria-pressed="true" data-camera="">
+              All <span class="font-mono text-xs text-faint tabular-nums">{photos.length}</span>
+            </button>
+            {cameras.map(([name, n]) => (
+              <button type="button" class={toggle} aria-pressed="false" data-camera={name}>
+                {name} <span class="font-mono text-xs text-faint tabular-nums">{n}</span>
+              </button>
+            ))}
+          </div>
+          <p class="ml-auto shrink-0 font-mono text-xs text-faint tabular-nums max-sm:hidden" data-shown aria-live="polite">
+            {photos.length} shown
+          </p>
+        </div>
+      )
+    }
+
+    <ul class="sheet px-4 pt-4 pb-24 md:px-6 md:pt-6 md:pb-32" data-lightbox data-sheet>
       {
         photos.map((p, i) => (
-          <li
-            style={`--r:${ratio(p).toFixed(4)};--i:${i < FIRST ? i : i % 4}`}
-            data-open={i < FIRST || undefined}
-            data-reveal={i >= FIRST || undefined}
-          >
+          <li style={`--r:${ratio(p).toFixed(4)};--i:${i % 4}`} data-camera={p.camera ?? ''} data-reveal>
             <PhotoLink photo={p} widths={[320, 480, 720, 960, 1280]} sizes={sizesOf(p)} />
           </li>
         ))
@@ -58,9 +95,27 @@ const line = samples
 <script>
   import '../../scripts/lightbox';
 
-  // The button opens the first photograph in the lightbox; without the script it links to the photograph itself.
+  const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+  const shown = document.querySelector<HTMLElement>('[data-shown]');
+  const filters = [...document.querySelectorAll<HTMLButtonElement>('button[data-camera]')];
+
+  // A camera's button shows only its photographs; the lightbox then steps through those alone.
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      const camera = button.dataset.camera;
+      for (const f of filters) f.setAttribute('aria-pressed', String(f === button));
+      let n = 0;
+      for (const item of sheet?.querySelectorAll<HTMLElement>(':scope > li') ?? []) {
+        item.hidden = !!camera && item.dataset.camera !== camera;
+        if (!item.hidden) n++;
+      }
+      if (shown) shown.textContent = `${n} shown`;
+    });
+  }
+
+  // The button opens the first photograph shown in the lightbox; without the script it links to the photograph.
   document.querySelector('[data-start]')?.addEventListener('click', (e) => {
-    const first = document.querySelector<HTMLElement>('[data-lightbox] a');
+    const first = sheet?.querySelector<HTMLElement>(':scope > li:not([hidden]) > a');
     if (!first) return;
     e.preventDefault();
     first.click();
@@ -68,64 +123,15 @@ const line = samples
 </script>
 
 <style>
-  .page {
-    padding: 72px var(--margin) 160px;
-  }
-
-  .head {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--column-gap);
-    align-items: end;
-    margin-bottom: 48px;
-  }
-
-  h1 {
-    grid-column: 1 / span 7;
-    font-size: var(--step-display);
-    font-weight: 300;
-    letter-spacing: -0.035em;
-    line-height: 0.95;
-  }
-
-  .line {
-    display: block;
-    overflow: hidden;
-    padding-bottom: 0.08em;
-    margin-bottom: -0.08em;
-  }
-
-  .line > span {
-    display: block;
-  }
-
-  .intro {
-    grid-column: 8 / -1;
-    max-width: 34em;
-  }
-
-  .lead {
-    font-size: var(--step-lead);
-    line-height: 1.25;
-  }
-
-  .intro p + p {
-    margin-top: 12px;
-  }
-
-  .intro .button {
-    margin-top: 28px;
-  }
-
   .sheet {
-    --h: 300px;
+    --h: 150px;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
 
-  /* Takes up the last row's spare width, so its photographs keep the base height. */
+  /* Takes up the last row's spare width, so its photographs keep the row height. */
   .sheet::after {
     content: '';
     flex-grow: 1000000;
@@ -137,103 +143,54 @@ const line = samples
     aspect-ratio: var(--r);
   }
 
-  .sheet :global(a) {
-    display: block;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .sheet :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: scale 400ms var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .sheet :global(a:hover img) {
-      scale: 1.04;
-    }
-  }
-
   .sheet :global(a:focus-visible) {
     outline-offset: -2px;
   }
 
-  /* Arrival (the title and the words rise as in global.css). Each photograph opens from its top edge while the
-     picture settles inside it. The first screen's worth does it on load, settled by 1.2 s; the rest do it as they
-     scroll in (Base.astro's reveal, its fade swapped for the same opening). */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(.js) .sheet li[data-open] {
-      animation: shutter-open 700ms var(--ease-in-out) calc(120ms + var(--i) * 50ms) backwards;
-    }
-
-    :global(.js) .sheet li[data-open] :global(img) {
-      animation: shutter-settle 700ms var(--ease-out) calc(120ms + var(--i) * 50ms) backwards;
-    }
-
-    :global(.reveal-ready) .sheet li[data-reveal] {
-      opacity: 1;
-      transform: none;
-      transition: clip-path 900ms var(--ease-in-out) calc(var(--i) * var(--stagger-item));
-    }
-
-    :global(.reveal-ready) .sheet li[data-reveal]:not(:global(.is-in)) {
-      clip-path: inset(0 0 100% 0);
-    }
-
-    :global(.reveal-ready) .sheet li[data-reveal] :global(img) {
-      transition:
-        scale 400ms var(--ease-out),
-        transform 1200ms var(--ease-out) calc(var(--i) * var(--stagger-item));
-    }
-
-    :global(.reveal-ready) .sheet li[data-reveal]:not(:global(.is-in)) :global(img) {
-      transform: scale(1.15);
-    }
-  }
-
-  @keyframes shutter-open {
-    from {
-      clip-path: inset(0 0 100% 0);
-    }
-  }
-
-  @keyframes shutter-settle {
-    from {
-      transform: scale(1.15);
-    }
-  }
-
-  @media (max-width: 899px) {
-    .page {
-      padding-top: 48px;
-    }
-
-    .head {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 24px;
-      margin-bottom: 32px;
-    }
-
-    h1,
-    .intro {
-      grid-column: 1;
-    }
-
+  @media (min-width: 768px) {
     .sheet {
       --h: 220px;
+      gap: 8px;
     }
   }
 
-  @media (max-width: 599px) {
-    .page {
-      padding-bottom: 96px;
+  @media (min-width: 1024px) {
+    .sheet {
+      --h: 300px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 900ms var(--ease-out) calc(var(--i, 0) * 90ms) both;
     }
 
-    .sheet {
-      --h: 150px;
-      gap: 6px;
+    div.rise {
+      animation-name: fade-up;
+    }
+
+    @keyframes rise {
+      from {
+        transform: translateY(105%);
+      }
+    }
+
+    @keyframes fade-up {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+
+    /* A photograph opens from its top edge as it comes into view, like a shutter. */
+    :global(.motion) .sheet li[data-reveal] {
+      opacity: 1;
+      transform: none;
+      transition: clip-path 800ms var(--ease-out) calc(var(--i) * 60ms);
+    }
+
+    :global(.motion) .sheet li[data-reveal]:not(:global(.is-in)) {
+      clip-path: inset(0 0 100% 0);
     }
   }
 </style>

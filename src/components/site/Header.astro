@@ -1,0 +1,50 @@
+---
+// The site's header: wordmark, section links and the controls island. Sticky, on the page's rails.
+import HeaderActions from './HeaderActions';
+import { nav, profile, side, work } from '../../data/content';
+import { href } from '../../lib/url';
+
+interface Props {
+  /** On the home page section links are bare fragments; elsewhere they lead back to it. */
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+const at = (fragment: string) => (home ? fragment : `${href('/')}${fragment}`);
+const sections = nav.map((n) => ({ label: n.label, href: at(n.href) }));
+const projects = [...work.items, ...side.items].map((p) => ({ label: p.name, href: at(`#${p.id}`) }));
+---
+
+<header class="sticky top-0 z-40 border-b border-border bg-background">
+  <div class="rails flex h-14 items-center gap-6 px-4 md:px-6">
+    <a href={href('/')} class="flex items-center gap-2.5 text-[15px] font-medium tracking-tight">
+      <span class="size-2.5 rounded-[2px] bg-signal" aria-hidden="true"></span>
+      {profile.name}
+    </a>
+    <nav aria-label="Sections" class="hidden md:block">
+      <ul class="flex items-center gap-1 text-sm text-muted-foreground">
+        {
+          sections.map((s) => (
+            <li>
+              <a href={s.href} class="rounded-md px-2.5 py-1.5 transition-colors hover:text-foreground">
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="ml-auto">
+      <HeaderActions
+        client:load
+        sections={sections}
+        projects={projects}
+        photographs={href('/photographs/')}
+        dashboard={href('/dashboard/')}
+        github={profile.github}
+        linkedin={profile.linkedin}
+        email={profile.email}
+      />
+    </div>
+  </div>
+</header>

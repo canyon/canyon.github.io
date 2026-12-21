@@ -1,9 +1,10 @@
-# Builds the site and publishes it to GitHub Pages on every push, including photo uploads made in the browser.
+# Type-checks and builds the site, then publishes it to GitHub Pages: on every push to the default branch (the
+# dashboard's commits included), and when the dashboard or the iCloud workflow starts it.
 name: Deploy
 
 on:
   push:
-    branches: [master]
+    branches: [master, main]
   workflow_dispatch:
 
 permissions:
@@ -18,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # A custom domain, if there is one: Settings > Secrets and variables > Actions > Variables > SITE_URL.
+      SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: withastro/action@v6

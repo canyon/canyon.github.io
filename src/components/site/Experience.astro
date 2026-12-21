@@ -1,0 +1,59 @@
+---
+// The record: one block per place, newest first. Each row says what was done and, at its end, by how much.
+import { Image } from 'astro:assets';
+import SectionHead from './SectionHead.astro';
+import { experience, record } from '../../data/content';
+---
+
+<section id="experience" class="rails ruled" aria-labelledby="experience-title">
+  <SectionHead id="experience-title" title={record.title} lead={record.lead} />
+
+  <div class="border-t border-border">
+    {
+      experience.map((place) => (
+        <article id={place.id} class="grid scroll-mt-20 gap-x-6 gap-y-4 border-b border-border px-4 py-8 md:grid-cols-12 md:px-6 md:py-10" data-reveal>
+          <header class="flex gap-4 md:sticky md:top-20 md:col-span-4 md:flex-col md:gap-3 md:self-start">
+            <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-white">
+              {place.logo ? (
+                <Image src={place.logo} alt="" width={64} class="size-7 object-contain" />
+              ) : (
+                <span class="font-mono text-sm font-medium text-[#111827]">{place.name.charAt(0)}</span>
+              )}
+            </span>
+            <div class="min-w-0 md:pr-6">
+              <h3 class="text-lg leading-snug font-medium tracking-tight">
+                {place.href ? (
+                  <a href={place.href} class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-foreground">
+                    {place.name}
+                  </a>
+                ) : (
+                  place.name
+                )}
+              </h3>
+              <p class="mt-1 text-sm leading-snug text-muted-foreground">{place.role}</p>
+              <p class="mt-2 font-mono text-xs text-faint tabular-nums">{[place.where, place.when].filter(Boolean).join(' · ')}</p>
+            </div>
+          </header>
+          {place.rows.length > 0 && (
+            <ul class="md:col-span-8">
+              {place.rows.map((row) => (
+                <li class="flex items-baseline justify-between gap-6 border-b border-border py-3 first:pt-0 last:border-b-0 last:pb-0 md:first:pt-1">
+                  <span class="text-[15px] leading-relaxed">
+                    {row.href ? (
+                      <a href={row.href} class="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">
+                        {row.name}
+                      </a>
+                    ) : (
+                      row.name
+                    )}
+                  </span>
+                  <span class="shrink-0 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">{row.value}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      ))
+    }
+  </div>
+</section>

@@ -1,0 +1,52 @@
+---
+import Dashboard from '../../components/dashboard/Dashboard';
+import Base from '../../layouts/Base.astro';
+import { libraryManifest } from '../../lib/library';
+import { profile } from '../../data/content';
+
+const photos = await libraryManifest();
+---
+
+<Base title="Dashboard" description="Manage the photographs on this site." noindex motion={false}>
+  <Dashboard client:only="react" photos={photos} repository={import.meta.env.PUBLIC_REPOSITORY} name={profile.name}>
+    <!-- The same frame as the island, so nothing moves when it mounts. -->
+    <div slot="fallback" class="flex min-h-svh w-full bg-sidebar" aria-hidden="true">
+      <div class="hidden w-16 shrink-0 md:block lg:w-64"></div>
+      <div class="flex min-w-0 flex-1 flex-col bg-background md:m-2 md:ml-0 md:rounded-xl md:border md:border-border md:shadow-sm">
+        <div class="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
+          <div class="size-7 rounded-md bg-muted"></div>
+          <div class="h-4 w-40 rounded bg-muted"></div>
+          <div class="ml-auto h-8 w-24 rounded-lg bg-muted"></div>
+        </div>
+        <div class="mx-auto w-full max-w-[1200px] flex-1 p-4 sm:p-6">
+          <div class="h-7 w-40 rounded bg-muted"></div>
+          <div class="mt-2 h-4 w-72 max-w-full rounded bg-muted"></div>
+          <div class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+            {[0, 1, 2, 3].map(() => <div class="h-[118px] rounded-xl border border-border bg-card"></div>)}
+          </div>
+          <div class="mt-4 h-[392px] rounded-xl border border-border bg-card"></div>
+        </div>
+      </div>
+    </div>
+  </Dashboard>
+  <noscript>
+    <style>
+      [slot='fallback'] {
+        display: none;
+      }
+    </style>
+    <p class="p-6 text-sm text-muted-foreground">The dashboard needs JavaScript.</p>
+  </noscript>
+</Base>
+
+<style is:global>
+  /* Icons in the dashboard are drawn at stroke 1.5 and the muted colour on quiet buttons. */
+  @layer base {
+    svg.lucide {
+      stroke-width: 1.5;
+    }
+    [data-slot='button']:where([data-variant='outline'], [data-variant='ghost'], [data-variant='secondary']) > svg {
+      color: var(--muted-foreground);
+    }
+  }
+</style>

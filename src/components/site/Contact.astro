@@ -1,0 +1,83 @@
+---
+// The last section: a question at display size, the address to write to, and a photograph of where I am.
+import { Image } from 'astro:assets';
+import { Copy } from 'lucide-react';
+import { GitHubIcon, LinkedInIcon } from './brand-icons';
+import { buttonVariants } from '@/components/ui/button';
+import { contact, emailDomain, emailUser, profile } from '../../data/content';
+
+const outline = buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' });
+---
+
+<section id="contact" class="rails ruled" aria-labelledby="contact-title">
+  <div class="grid gap-x-6 gap-y-14 px-4 py-20 md:grid-cols-12 md:px-6 md:py-32">
+    <div class="md:col-span-7" data-reveal>
+      <h2 id="contact-title" class="type-display text-balance">{contact.question}</h2>
+      <p class="mt-6 max-w-[44ch] text-[17px] leading-relaxed text-muted-foreground">{contact.sentence}</p>
+      <a
+        href={`mailto:${profile.email}`}
+        class="mt-10 inline-block text-[clamp(1.5rem,1rem+2vw,2.5rem)] leading-tight font-medium tracking-tight underline decoration-signal decoration-2 underline-offset-[0.18em] transition-colors hover:text-signal"
+      >
+        {emailUser}@<wbr />{emailDomain}
+      </a>
+      <div class="mt-8 flex flex-wrap gap-2">
+        <button type="button" class={outline} data-copy={profile.email}>
+          <Copy strokeWidth={1.5} />
+          <span data-copy-label>Copy the address</span>
+        </button>
+        <a href={profile.linkedin} class={outline}>
+          <LinkedInIcon className="size-3.5" />
+          LinkedIn
+        </a>
+        <a href={profile.github} class={outline}>
+          <GitHubIcon className="size-4" />
+          GitHub
+        </a>
+      </div>
+      <p class="mt-8 font-mono text-xs text-faint">
+        {contact.reply}{' '}
+        <span data-clock={profile.timeZone} data-city={profile.city.split(',')[0]}></span>
+      </p>
+    </div>
+    <figure class="md:col-span-4 md:col-start-9 md:self-end" data-reveal style="--i:1">
+      <div class="crop-marks mx-2.5 md:mx-0">
+        <Image
+          src={contact.photo}
+          alt={contact.photoAlt}
+          widths={[360, 540, 760]}
+          sizes="(max-width: 767px) calc(100vw - 52px), 400px"
+          class="aspect-[4/5] w-full object-cover"
+        />
+      </div>
+      <figcaption class="mt-4 font-mono text-xs text-faint">{contact.photoCaption}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  // Copy the address and say so on the button for a moment.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const label = button.querySelector('[data-copy-label]');
+    const text = label?.textContent;
+    let timer = 0;
+    button.addEventListener('click', async () => {
+      if (!label) return;
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Copy failed, select the address instead';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (label.textContent = text ?? ''), 1800);
+    });
+  }
+
+  // The time where I am, now.
+  for (const clock of document.querySelectorAll<HTMLElement>('[data-clock]')) {
+    const format = new Intl.DateTimeFormat('en-CA', { timeZone: clock.dataset.clock, hour: 'numeric', minute: '2-digit' });
+    const tick = () => (clock.textContent = `It is ${format.format(new Date())} in ${clock.dataset.city} now.`);
+    tick();
+    setInterval(tick, 15_000);
+  }
+</script>

@@ -1,0 +1,16 @@
+---
+// A section's title and, beside it on wide screens, its lead.
+interface Props {
+  id: string;
+  title: string;
+  lead?: string;
+}
+
+const { id, title, lead } = Astro.props;
+---
+
+<div class="grid gap-x-6 gap-y-4 px-4 pt-16 pb-10 md:grid-cols-12 md:px-6 md:pt-24 md:pb-14" data-reveal>
+  <h2 id={id} class="type-title md:col-span-6">{title}</h2>
+  {lead && <p class="max-w-[52ch] text-[17px] leading-relaxed text-muted-foreground md:col-span-5 md:col-start-8 md:self-end">{lead}</p>}
+  <slot />
+</div>

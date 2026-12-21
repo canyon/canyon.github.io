@@ -1,27 +1,27 @@
 ---
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import About from '../components/About.astro';
-import Work from '../components/Work.astro';
-import Record from '../components/Record.astro';
-import Showcase from '../components/Showcase.astro';
-import Gallery from '../components/Gallery.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
+import Header from '../components/site/Header.astro';
+import Hero from '../components/site/Hero.astro';
+import Figures from '../components/site/Figures.astro';
+import About from '../components/site/About.astro';
+import Work from '../components/site/Work.astro';
+import Experience from '../components/site/Experience.astro';
+import Photographs from '../components/site/Photographs.astro';
+import Contact from '../components/site/Contact.astro';
+import Footer from '../components/site/Footer.astro';
+import { meta } from '../data/content';
 ---
 
-<Base
-  title="Raymond Pi, embedded C++ and test tooling in Ottawa"
-  description="Raymond (Yongqi) Pi, software developer at Ford in Ottawa: embedded Linux and C++, crash debugging, AI test tooling, and photographs."
->
+<Base title={meta.title} description={meta.description}>
+  <Header home />
   <main>
     <Hero />
+    <Figures />
     <About />
     <Work />
-    <Record />
-    <Showcase />
-    <Gallery />
+    <Experience />
+    <Photographs />
     <Contact />
   </main>
-  <Footer credits />
+  <Footer home />
 </Base>

@@ -1,0 +1,30 @@
+---
+// One photograph as a link to its large version; src/scripts/lightbox.ts opens it in place with its caption.
+import { Image } from 'astro:assets';
+import type { Photo } from '../../lib/photos';
+
+interface Props {
+  photo: Photo;
+  widths: number[];
+  sizes: string;
+  class?: string;
+}
+
+const { photo, widths, sizes, class: className } = Astro.props;
+---
+
+<a
+  href={photo.large.src}
+  data-pswp-width={photo.large.width}
+  data-pswp-height={photo.large.height}
+  data-caption={photo.caption}
+  class:list={['group/photo block size-full overflow-hidden bg-muted', className]}
+>
+  <Image
+    src={photo.image}
+    alt={photo.alt}
+    widths={widths}
+    sizes={sizes}
+    class="size-full object-cover transition-transform duration-500 group-hover/photo:scale-[1.03] motion-reduce:transition-none"
+  />
+</a>

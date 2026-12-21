@@ -1,0 +1,239 @@
+---
+// The photographs after the hero's, in one row on the darkroom's ground in both themes. Wide screens with motion
+// allowed hold the row under the header while the page scrolls it sideways; elsewhere the row scrolls (and a mouse
+// drags it) by itself.
+import { ArrowRight } from 'lucide-react';
+import PhotoLink from './PhotoLink.astro';
+import SectionHead from './SectionHead.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { photographs } from '../../data/content';
+import { loadHome, type Photo } from '../../lib/photos';
+import { href } from '../../lib/url';
+
+const { photos, samples } = await loadHome();
+const ratio = (p: Photo) => p.image.width / p.image.height;
+
+// The featured ones, then the newest, as many as fit about eight square frames side by side.
+const ROW_WIDTH = 8;
+const row: Photo[] = [];
+let width = 0;
+for (const p of photos.slice(1)) {
+  width += ratio(p);
+  if (width > ROW_WIDTH && row.length) break;
+  row.push(p);
+}
+
+// Below 1024px every frame is cropped to 2:3, 64vw wide on phones and 34vw on tablets, so a wider picture is drawn
+// wider than its frame. Wide screens show each photograph whole, at most 62vh tall.
+const sizesOf = (p: Photo) => {
+  const crop = (w: number) => Math.ceil(w * Math.max(1, ratio(p) / (2 / 3)));
+  return `(max-width: 767px) ${crop(64)}vw, (max-width: 1023px) ${crop(34)}vw, ${Math.ceil(ratio(p) * 62)}vh`;
+};
+const lead = samples ? `${photographs.lead} Until mine arrive, these are samples from Unsplash.` : photographs.lead;
+---
+
+<section id="photographs" class="strip dark bg-darkroom text-foreground" aria-labelledby="photographs-title" data-strip>
+  <div class="stage">
+    <div class="head rails">
+      <SectionHead id="photographs-title" title={photographs.title} lead={lead} />
+    </div>
+    <div class="track" data-drag data-track>
+      <ul class="frames" data-lightbox>
+        {
+          row.map((p, i) => (
+            <li class="frame" data-reveal style={`--i:${Math.min(i, 4)};--r:${ratio(p).toFixed(4)}`}>
+              <div class="picture crop-marks [--mark:var(--signal)] after:opacity-0 hover:after:opacity-100 has-focus-visible:after:opacity-100">
+                <PhotoLink photo={p} widths={[320, 480, 720, 960, 1280, 1600]} sizes={sizesOf(p)} />
+              </div>
+              <p class="mt-3 flex w-0 min-w-full justify-between gap-4 font-mono text-[11px] text-faint tabular-nums">
+                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span class="truncate">{p.settings ?? p.date}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="more rails px-4 pt-2 pb-16 md:px-6 md:pb-24">
+      <a href={href('/photographs/')} class={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' })}>
+        All {photos.length} photographs
+        <ArrowRight strokeWidth={1.5} />
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/lightbox';
+
+  // Wide screens with motion allowed hold the stage under the header while the page moves the row sideways until its
+  // last photograph reaches the right margin, over at most two and a half screens of scrolling. The photographs take
+  // the height the title and the button leave free. Narrow screens and reduced motion keep the native row.
+  const MIN_FRAME = 260;
+  const MAX_RUN = 2.5;
+  const root = document.querySelector<HTMLElement>('[data-strip]');
+  const stage = root?.querySelector<HTMLElement>('.stage');
+  const track = root?.querySelector<HTMLElement>('[data-track]');
+  const frames = track?.querySelector<HTMLElement>('.frames');
+  const picture = frames?.querySelector<HTMLElement>('.picture');
+  if (root && stage && track && frames && picture) {
+    const wide = matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)');
+    let dx = 0; // how far the row moves
+    let run = 0; // how far the page scrolls meanwhile
+    let top = 0;
+    let queued = false;
+    const place = () => {
+      queued = false;
+      if (!root.classList.contains('is-pinned')) return;
+      const p = Math.min(1, Math.max(0, (top - root.getBoundingClientRect().top) / run));
+      frames.style.transform = `translate3d(${(-p * dx).toFixed(1)}px, 0, 0)`;
+    };
+    const measure = () => {
+      // Lay the row out as it is when held, then size the photographs to the room left.
+      root.classList.add('is-pinned');
+      root.style.removeProperty('--frame-h');
+      frames.style.transform = '';
+      top = parseFloat(getComputedStyle(stage).top) || 0;
+      const rest = [...stage.children].reduce((h, el) => h + (el as HTMLElement).offsetHeight, 0) - picture.offsetHeight;
+      const room = Math.min(innerHeight - top - rest - 48, innerHeight * 0.62);
+      root.style.setProperty('--frame-h', `${Math.floor(room)}px`);
+      dx = frames.offsetWidth - track.clientWidth;
+      run = Math.min(dx, innerHeight * MAX_RUN);
+      const pin = wide.matches && room >= MIN_FRAME && dx > 0;
+      root.classList.toggle('is-pinned', pin);
+      if (!pin) root.style.removeProperty('--frame-h');
+      root.style.height = pin ? `${stage.offsetHeight + run}px` : '';
+      place();
+    };
+    // Keyboard: Tab into the held row scrolls the page to where the focused photograph is in view.
+    track.addEventListener('focusin', (e) => {
+      const item = (e.target as HTMLElement).closest('li');
+      if (!item || !root.classList.contains('is-pinned')) return;
+      const x = Math.min(dx, Math.max(0, item.offsetLeft - parseFloat(getComputedStyle(frames).paddingLeft)));
+      scrollTo({ top: root.getBoundingClientRect().top + scrollY - top + (x / dx) * run, behavior: 'instant' });
+    });
+    addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(place);
+      },
+      { passive: true },
+    );
+    addEventListener('resize', measure);
+    wide.addEventListener('change', measure);
+    measure();
+  }
+</script>
+
+<style>
+  .strip {
+    --gutter: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .strip {
+      --gutter: 1.5rem;
+    }
+  }
+
+  .track {
+    container-type: inline-size;
+    overflow-x: auto;
+    padding-block: 12px 24px;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (pointer: fine) {
+    .track {
+      cursor: grab;
+    }
+  }
+
+  .track:global(.is-dragging) {
+    cursor: grabbing;
+    user-select: none;
+    scroll-snap-type: none;
+  }
+
+  /* The row starts and ends on the page's rails, and a photograph snaps to them. */
+  .frames {
+    --edge: max(var(--gutter), calc((100cqw - 80rem) / 2 + var(--gutter)));
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    padding-inline: var(--edge);
+  }
+
+  .frame {
+    flex: none;
+    width: 64vw;
+    scroll-snap-align: start;
+    scroll-margin-inline: var(--edge);
+  }
+
+  .picture {
+    aspect-ratio: 2 / 3;
+  }
+
+  @media (min-width: 768px) {
+    .frames {
+      gap: 24px;
+    }
+
+    .frame {
+      width: 34vw;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .frames {
+      gap: 32px;
+    }
+
+    .frame {
+      width: auto;
+    }
+
+    .picture {
+      height: var(--frame-h, 52svh);
+      aspect-ratio: var(--r);
+    }
+  }
+
+  /* Held: the stage stays under the header and the row moves under the title (the script above). */
+  .strip:global(.is-pinned) .stage {
+    position: sticky;
+    top: 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: calc(100svh - 56px);
+    overflow: clip;
+  }
+
+  .strip:global(.is-pinned) .head :global([data-reveal]) {
+    padding-top: 0;
+    padding-bottom: 28px;
+  }
+
+  .strip:global(.is-pinned) .more {
+    padding-bottom: 0;
+  }
+
+  .strip:global(.is-pinned) .track {
+    overflow: visible;
+    cursor: auto;
+    scroll-snap-type: none;
+  }
+
+  .strip:global(.is-pinned) .frames {
+    will-change: transform;
+  }
+</style>

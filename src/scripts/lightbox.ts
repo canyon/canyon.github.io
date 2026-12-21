@@ -6,7 +6,8 @@ import 'photoswipe/style.css';
 for (const gallery of document.querySelectorAll<HTMLElement>('[data-lightbox]')) {
   const lightbox = new PhotoSwipeLightbox({
     gallery,
-    children: 'a',
+    // Photographs hidden by a filter are skipped.
+    children: 'li:not([hidden]) a',
     pswpModule: () => import('photoswipe'),
     bgOpacity: 0.96,
     padding: { top: 24, bottom: 96, left: 16, right: 16 },

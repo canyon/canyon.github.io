@@ -1,0 +1,39 @@
+---
+// Four numbers under the hero. Plain numbers count up as they come into view (src/scripts/motion.ts).
+import { figures } from '../../data/content';
+import { loadPhotos } from '../../lib/photos';
+
+const { photos, samples } = await loadPhotos();
+const items = samples ? figures.items : [...figures.items, { value: String(photos.length), label: figures.photographs }];
+const NUMBER = /^(\d[\d,]*(?:\.\d+)?)(%?)$/;
+---
+
+<section class="rails ruled" aria-label="In numbers">
+  <dl class="grid grid-cols-2 md:grid-cols-4">
+    {
+      items.map((f, i) => {
+        const n = f.value.match(NUMBER);
+        return (
+          <div
+            class:list={[
+              'flex flex-col-reverse justify-end gap-3 px-4 py-7 md:px-6 md:py-9',
+              { 'border-l border-border': i % 2 === 1, 'md:border-l': i > 0, 'max-md:border-t': i > 1 },
+            ]}
+          >
+            <dt class="max-w-[24ch] text-sm leading-snug text-balance text-muted-foreground">{f.label}</dt>
+            <dd class="text-[clamp(2rem,1.3rem+2.4vw,3.5rem)] leading-none font-medium tracking-[-0.04em] tabular-nums">
+              {n ? (
+                <>
+                  <span data-count={n[1].replaceAll(',', '')}>{n[1]}</span>
+                  {n[2]}
+                </>
+              ) : (
+                f.value
+              )}
+            </dd>
+          </div>
+        );
+      })
+    }
+  </dl>
+</section>

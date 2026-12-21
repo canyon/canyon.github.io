@@ -1,0 +1,93 @@
+---
+// The page's foot: what this is, where else to find me, and that the site is a template anyone can fork.
+import found from '../../assets/found/credits.json';
+import { GitHubIcon } from './brand-icons';
+import { buttonVariants } from '@/components/ui/button';
+import { footer, nav, profile } from '../../data/content';
+import { loadPhotos } from '../../lib/photos';
+import { href } from '../../lib/url';
+
+interface Props {
+  /** On the home page section links are bare fragments, and the found pictures it shows are credited. */
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+const { samples } = await loadPhotos();
+const source = `https://github.com/${import.meta.env.PUBLIC_REPOSITORY}`;
+const at = (fragment: string) => (home ? fragment : `${href('/')}${fragment}`);
+const columns = [
+  { title: 'Sections', links: nav.map((n) => ({ label: n.label, href: at(n.href) })) },
+  {
+    title: 'Elsewhere',
+    links: [
+      { label: 'GitHub', href: profile.github },
+      { label: 'LinkedIn', href: profile.linkedin },
+      { label: 'Email', href: `mailto:${profile.email}` },
+    ],
+  },
+  {
+    title: 'This site',
+    links: [
+      { label: 'All photographs', href: href('/photographs/') },
+      { label: 'Dashboard', href: href('/dashboard/') },
+      { label: 'Source code', href: source },
+    ],
+  },
+];
+---
+
+<footer class="rails ruled">
+  <div class="grid gap-x-6 gap-y-10 px-4 py-14 md:grid-cols-12 md:px-6 md:py-16">
+    <div class="md:col-span-6">
+      <p class="text-lg tracking-tight">{footer.statement}</p>
+      <p class="mt-2 max-w-[46ch] text-sm leading-relaxed text-muted-foreground">{footer.template}</p>
+      <a href={source} class={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-5' })}>
+        <GitHubIcon className="size-4" />
+        Fork it on GitHub
+      </a>
+    </div>
+    <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:col-span-6">
+      {
+        columns.map((c) => (
+          <nav aria-label={c.title}>
+            <p class="font-mono text-xs text-faint">{c.title}</p>
+            <ul class="mt-3 space-y-2 text-sm">
+              {c.links.map((l) => (
+                <li>
+                  <a href={l.href} class="text-muted-foreground transition-colors hover:text-foreground">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+  </div>
+  <div class="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-border px-4 py-5 font-mono text-xs text-faint md:px-6">
+    <span>© {new Date().getFullYear()} {profile.legal}</span>
+    <span>Astro, React and shadcn/ui, on GitHub Pages</span>
+  </div>
+  {
+    home && (
+      <p class="border-t border-border px-4 py-5 text-xs leading-relaxed text-faint md:px-6">
+        Found pictures:{' '}
+        {found.map((c, i) => (
+          <>
+            {i > 0 && '; '}
+            <a href={c.page} class="underline decoration-border underline-offset-2 hover:text-foreground">
+              {c.title}
+            </a>{' '}
+            by {c.creator},{' '}
+            <a href={c.licenseUrl} class="underline decoration-border underline-offset-2 hover:text-foreground">
+              {c.license}
+            </a>
+          </>
+        ))}
+        , via {found[0].via}.{samples && ' The sample photographs are from Unsplash; each caption names its photographer.'}
+      </p>
+    )
+  }
+</footer>

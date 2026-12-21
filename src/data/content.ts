@@ -1,4 +1,5 @@
-// Every word and picture on the page. Edit here; the components only lay it out.
+// Every word and picture on the site. Edit here; the components only lay it out.
+// Photographs are not here: they come from photos/ and the dashboard (src/lib/photos.ts).
 import type { ImageMetadata } from 'astro';
 
 import viewerCloud from '../assets/work/viewer-cloud.jpg';
@@ -9,19 +10,13 @@ import tcpClient1 from '../assets/work/tcptrace-client-1.jpg';
 import tcpClient2 from '../assets/work/tcptrace-client-2.jpg';
 import resnetAugment from '../assets/work/resnet-augment.jpg';
 import resnetConv1 from '../assets/work/resnet-conv1.jpg';
-import resnetLayer2 from '../assets/work/resnet-layer2.jpg';
-import resnetLayers from '../assets/work/resnet-layers.jpg';
-import resnetOutput from '../assets/work/resnet-output.jpg';
 import resnetAccuracy from '../assets/work/resnet-accuracy.jpg';
 import evergreenHome from '../assets/work/evergreen-home.jpg';
 import evergreenServices from '../assets/work/evergreen-services.jpg';
-import evergreenPhone from '../assets/work/evergreen-phone.jpg';
 import piBoard from '../assets/found/raspberry-pi-5.jpg';
 import obdPort from '../assets/found/2016-07-odb-ii-connector-01.jpg';
-import obdTall from '../assets/found/obd-port-tall.jpg';
-import lidar from '../assets/found/ouster-os1-64-lidar-point-cloud-of.png';
 import ottawa from '../assets/found/ottawa-rideau-canal-skating-chateau-laurier-parliament.jpg';
-import niagara from '../assets/me/niagara.jpg';
+import portrait from '../assets/me/bronco.jpg';
 
 import fordLogo from '../assets/logos/ford.png';
 import evertzLogo from '../assets/logos/evertz.png';
@@ -33,6 +28,7 @@ import awsLogo from '../assets/logos/aws.png';
 export const profile = {
   name: 'Raymond Pi',
   legal: 'Yongqi Pi',
+  role: 'Software developer at Ford',
   email: 'yongqi.pi@outlook.com',
   linkedin: 'https://www.linkedin.com/in/yongqi-pi/',
   github: 'https://github.com/canyon',
@@ -43,13 +39,13 @@ export const profile = {
 /* The address split at its @, so a narrow column wraps it there: `{emailUser}@<wbr />{emailDomain}`. */
 export const [emailUser, emailDomain] = profile.email.split('@');
 
-export const hero = {
-  lines: ['Raymond Pi', 'finds crashes'],
-  sentence:
-    'Embedded C++ at Ford in Ottawa. I make rare crashes reproducible, build AI test tools and take photographs.',
-  action: { label: 'See the work', href: '#work' },
+export const meta = {
+  title: 'Raymond Pi, software developer at Ford in Ottawa',
+  description:
+    'Raymond (Yongqi) Pi, software developer at Ford in Ottawa: C++ on embedded Linux in cars, AI agents, test tooling, web apps and photographs.',
 };
 
+/* Section links: the header, the phone menu and the command menu (⌘K) all list these. */
 export const nav = [
   { label: 'Work', href: '#work' },
   { label: 'Experience', href: '#experience' },
@@ -57,95 +53,149 @@ export const nav = [
   { label: 'Contact', href: '#contact' },
 ];
 
-/* Hero ring, clockwise from the top. `label` names the project a frame links to and is its link text.
-   `portrait` frames are 3:4, the rest 4:3; `phone` frames stay on small screens. */
-export interface RingFrame { src: ImageMetadata; to: string; label: string; portrait?: boolean; phone?: boolean; position?: string }
-export const ring: RingFrame[] = [
-  { src: viewerDetail, to: '#p-viewer', label: '3D web viewer, 2025', phone: true },
-  { src: resnetConv1, to: '#p-resnet', label: 'ResNetToy, 2023', portrait: true },
-  { src: tcpClient2, to: '#p-tcptrace', label: 'TcpTrace, 2026', phone: true },
-  { src: evergreenPhone, to: '#p-evergreen', label: 'Evergreen Path website, 2024', portrait: true, phone: true },
-  { src: obdPort, to: '#diagnostics', label: 'Diagnostics over UDS, Ford, 2026', phone: true },
-  { src: resnetOutput, to: '#p-resnet', label: 'ResNetToy, 2023', portrait: true, phone: true },
-  { src: viewerMap, to: '#p-viewer', label: '3D web viewer, 2025' },
-  { src: piBoard, to: '#p-radar', label: 'Radar on a Pi, McMaster, 2024', phone: true },
-  { src: resnetAugment, to: '#p-resnet', label: 'ResNetToy, 2023', portrait: true, phone: true },
-  { src: tcpServer, to: '#p-tcptrace', label: 'TcpTrace, 2026' },
-  { src: evergreenHome, to: '#p-evergreen', label: 'Evergreen Path website, 2024', phone: true },
-  { src: lidar, to: '#bosch', label: 'LiDAR free space, Bosch, 2022', phone: true },
-  { src: resnetLayer2, to: '#p-resnet', label: 'ResNetToy, 2023', portrait: true },
-  { src: viewerCloud, to: '#p-viewer', label: '3D web viewer, 2025', phone: true },
-  { src: ottawa, to: '#contact', label: 'Ottawa, home since 2025', portrait: true, phone: true, position: 'right' },
-  { src: resnetAccuracy, to: '#p-resnet', label: 'ResNetToy, 2023', phone: true },
-  { src: evergreenServices, to: '#p-evergreen', label: 'Evergreen Path website, 2024' },
-  { src: tcpClient1, to: '#p-tcptrace', label: 'TcpTrace, 2026', portrait: true },
-  { src: resnetLayers, to: '#p-resnet', label: 'ResNetToy, 2023' },
-];
-
-export const about = {
-  portrait: niagara,
-  portraitAlt: 'Raymond Pi in front of Niagara Falls under a rainbow',
-  facts: ['Ottawa, Canada', 'At Ford since April 2025'],
-  lead: 'Yongqi “Raymond” Pi, software developer at Ford in Ottawa.',
-  rest:
-    ' I work on the car’s central gateway ECU, an embedded Linux computer between its networks. I take the crashes nobody can reproduce, from core dumps, CAN traces and flaky test runs, make them happen on demand and fix them. I also build AI agents that write and check unit tests.',
-  // The second paragraph, as text runs; runs with `href` are linked names.
-  second: [
-    { text: 'Before Ford I wrote C++ tracing tools at ' },
-    { text: 'Evertz', href: 'https://evertz.com/' },
-    { text: ', LiDAR and sensor-fusion code at ' },
-    { text: 'Bosch', href: 'https://www.bosch.com.cn/' },
-    { text: ', deployment pipelines at ' },
-    { text: 'Banma', href: 'https://www.ebanma.com/' },
-    { text: ' and robot tools at the ' },
-    { text: 'Chinese Academy of Sciences', href: 'http://english.ia.cas.cn/' },
-    { text: '. I studied at ' },
-    { text: 'McMaster', href: 'https://www.mcmaster.ca/' },
-    { text: ' and ' },
-    { text: 'Dalian Maritime University', href: 'https://www.dlmu.edu.cn/' },
-    { text: '. Away from work I take photographs.' },
+/* The hero's photograph is the cover (the dashboard's Cover switch), else the newest featured one, else the newest.
+   Under the name: `verb` and one of `things` at a time, a few seconds each; reduced motion keeps the first. */
+export const hero = {
+  name: 'Raymond Pi',
+  verb: 'builds',
+  things: ['car software', 'AI agents', 'test tooling', 'web apps'],
+  sentence: 'Software developer at Ford in Ottawa, after Evertz, Bosch and Banma. On weekends I take photographs.',
+  actions: [
+    { label: 'See the work', href: '#work' },
+    { label: 'Photographs', href: '/photographs/' },
   ],
 };
 
-/* Work: one strip per project. Frames are pictures, or title cards drawn from the real numbers.
-   `reruns` is the live frame: the visitor reruns a test that crashes once in `runs` runs. */
-export type Frame =
-  | { kind: 'image'; src: ImageMetadata; alt: string; ratio: number; position?: string }
-  | { kind: 'figure'; big: string; small: string }
-  | { kind: 'text'; text: string }
-  | { kind: 'bars'; label: string; rows: { name: string; before: number; after: number }[] }
-  | { kind: 'reruns'; big: string; small: string; runs: number };
+/* The band under the hero. A value that is a plain number (with an optional %) counts up as it comes into view.
+   `photographs` adds a last figure with the number of photographs on the site. */
+export const figures = {
+  items: [
+    { value: '10 → 1', label: 'field crashes traced to one site, in a day' },
+    { value: '95.1%', label: 'line coverage from tests AI agents wrote, was 81%' },
+    { value: '3.1 s', label: 'from a log line to its source line, was 95–288 s' },
+  ],
+  photographs: 'photographs, most on a Fujifilm X-M5',
+};
 
-export interface Project { id: string; group: 'ford' | 'elsewhere'; name: string; note: string; year: string; href?: string; frames: Frame[] }
-
-export const projects: Project[] = [
-  {
-    id: 'ci-crash', group: 'ford', name: 'A crash in 19 CI jobs', note: 'GoogleTest use-after-free', year: '2025',
-    frames: [
-      { kind: 'figure', big: '19 jobs', small: 'in presubmit, crashing at random' },
-      { kind: 'reruns', big: '1 in 200', small: 'runs reproduced it', runs: 200 },
-      { kind: 'text', text: 'Core dumps showed detached threads outliving their test fixtures. Joined in TearDown.' },
-      { kind: 'figure', big: '50,000', small: 'reruns after the fix, 0 failures' },
-      { kind: 'figure', big: '4–8 a day', small: 'failures before the fix' },
-    ],
-  },
-  {
-    id: 'viewer', group: 'elsewhere', name: '3D web viewer', note: 'point clouds and GeoJSON', year: '2025',
-    href: 'https://3d-web-viewer-pearl.vercel.app/',
-    frames: [
-      { kind: 'image', src: viewerDetail, alt: 'Street point cloud rendered with Three.js', ratio: 1.6 },
-      { kind: 'image', src: viewerCloud, alt: 'Viewer with a point cloud file open', ratio: 1.6 },
-      { kind: 'image', src: viewerMap, alt: 'GeoJSON polygons on a map', ratio: 1.6 },
-      { kind: 'text', text: 'React and Three.js. Drag in PCD, PLY, XYZ, TXT or GeoJSON files.' },
-    ],
-  },
-  {
-    id: 'test-agents', group: 'ford', name: 'AI agents that write tests', note: 'multi-agent Copilot pipeline', year: '2026',
-    frames: [
-      { kind: 'figure', big: '4.5×', small: 'faster than the script baseline' },
-      { kind: 'figure', big: '500 reruns', small: 'per test, zero flakes allowed' },
-      { kind: 'figure', big: '−56%', small: 'test code for the same coverage' },
+export const about = {
+  portrait,
+  portraitAlt: 'Raymond Pi in sunglasses beside a green Ford Bronco on an autumn street',
+  lead: 'I work on the car’s central gateway at Ford: the embedded Linux computer between all of its networks.',
+  paragraphs: [
+    [
       {
+        text: 'I write C++ for its diagnostics and key management, and I take the crashes nobody can reproduce, from core dumps, CAN traces and flaky test runs, and make them happen on demand. Around that I build the AI agents and tools that write unit tests, sort field crashes and map a log line back to its source.',
+      },
+    ],
+    [
+      { text: 'Before Ford I wrote C++ tracing tools at ' },
+      { text: 'Evertz', href: 'https://evertz.com/' },
+      { text: ', LiDAR and sensor-fusion code at ' },
+      { text: 'Bosch', href: 'https://www.bosch.com.cn/' },
+      { text: ', deployment pipelines at ' },
+      { text: 'Banma', href: 'https://www.ebanma.com/' },
+      { text: ' and robot tools at the ' },
+      { text: 'Chinese Academy of Sciences', href: 'http://english.ia.cas.cn/' },
+      { text: '. I studied at ' },
+      { text: 'McMaster', href: 'https://www.mcmaster.ca/' },
+      { text: ' and ' },
+      { text: 'Dalian Maritime University', href: 'https://www.dlmu.edu.cn/' },
+      { text: '. Away from work I take photographs, mostly on a Fujifilm X-M5.' },
+    ],
+  ],
+  facts: [
+    { label: 'Based in', value: 'Ottawa, Canada' },
+    { label: 'Now', value: 'Ford, since April 2025' },
+    { label: 'Languages', value: 'C++, Python, TypeScript' },
+    { label: 'Speaks', value: 'English, Mandarin' },
+  ],
+};
+
+/* Work at Ford: one card each, in this order on a 12-column grid (spans 7 5 / 5 7 / 4 4 4, then again).
+   `show` is the card's picture: a rerun board the visitor can run (one run in `runs` crashes until the fix is
+   chosen), coverage bars, a funnel, a flow of counts (a column of dots per step, `lead` in the signal colour) or a
+   photograph. Cards side by side share a height, so pair a tall picture with a tall one. */
+export interface Figure {
+  big: string;
+  small: string;
+}
+
+export type Show =
+  | { kind: 'reruns'; runs: number; after: string }
+  | { kind: 'bars'; label: string; rows: { name: string; before: number; after: number }[] }
+  | { kind: 'funnel'; from: number; to: number; fromLabel: string; toLabel: string }
+  | { kind: 'flow'; steps: { n: number; label: string; lead?: boolean }[] }
+  | { kind: 'photo'; src: ImageMetadata; alt: string };
+
+export interface WorkItem {
+  id: string;
+  name: string;
+  tools: string;
+  year: string;
+  text: string;
+  figures: Figure[];
+  show?: Show;
+}
+
+export const work: { title: string; lead: string; items: WorkItem[] } = {
+  title: 'Work',
+  lead: 'Ford’s code stays at Ford, so these are the numbers: what broke, how often, and what it took.',
+  items: [
+    {
+      id: 'ci-crash',
+      name: 'A crash in 19 CI jobs',
+      tools: 'GoogleTest, core dumps',
+      year: '2025',
+      text: 'Presubmit crashed at random in 19 jobs. Core dumps showed detached threads outliving their test fixtures; they are joined in TearDown now.',
+      figures: [
+        { big: '4–8', small: 'failures a day before' },
+        { big: '0', small: 'in 50,000 reruns after' },
+      ],
+      show: { kind: 'reruns', runs: 200, after: 'After the fix: 0 failures in 50,000 reruns.' },
+    },
+    {
+      id: 'diagnostics',
+      name: 'Diagnostics over UDS',
+      tools: 'ISO 14229, C++',
+      year: '2026',
+      text: 'GetDTC for the gateway and the ECUs behind it, and the cause behind 16 failed downloads and 16 read timeouts.',
+      figures: [
+        { big: '27 µs', small: 'to filter 65 trouble codes' },
+        { big: '16', small: 'failed downloads sorted by NRC' },
+      ],
+      show: { kind: 'photo', src: obdPort, alt: 'The OBD-II diagnostics port under a car dashboard' },
+    },
+    {
+      id: 'field-crashes',
+      name: 'Ten field crashes, one cause',
+      tools: 'cross-GDB, aarch64 core dumps',
+      year: '2025',
+      text: 'Ten crash reports from cars in the field, 23 frames symbolized by hand. All ten came from one site, two SIGABRT signatures, both matched to merged fixes.',
+      figures: [
+        { big: '10 → 1', small: 'reports to one site' },
+        { big: '1 day', small: 'to close the duplicates' },
+      ],
+      show: {
+        kind: 'flow',
+        steps: [
+          { n: 10, label: 'crash reports' },
+          { n: 1, label: 'crash site', lead: true },
+          { n: 2, label: 'SIGABRT signatures' },
+          { n: 2, label: 'fixes merged' },
+        ],
+      },
+    },
+    {
+      id: 'test-agents',
+      name: 'AI agents that write tests',
+      tools: 'multi-agent pipeline on Copilot',
+      year: '2026',
+      text: 'Agents write the unit tests, rerun each one 500 times and throw away anything that flakes once.',
+      figures: [
+        { big: '4.5×', small: 'faster than the scripts' },
+        { big: '−56%', small: 'test code, same coverage' },
+      ],
+      show: {
         kind: 'bars',
         label: 'Unit-test coverage, before and after',
         rows: [
@@ -154,113 +204,153 @@ export const projects: Project[] = [
           { name: 'Branch', before: 67.8, after: 87.2 },
         ],
       },
-    ],
-  },
-  {
-    id: 'tcptrace', group: 'elsewhere', name: 'TcpTrace', note: 'C++ TCP, Perfetto traces', year: '2026',
-    href: 'https://github.com/canyon/TcpTrace',
-    frames: [
-      { kind: 'image', src: tcpClient2, alt: 'Perfetto timeline of client sends', ratio: 1.5, position: 'left' },
-      { kind: 'image', src: tcpServer, alt: 'Perfetto view of the server threads', ratio: 1.3, position: 'left' },
-      { kind: 'text', text: 'A multi-threaded C++ TCP server and clients that trace every message.' },
-      { kind: 'image', src: tcpClient1, alt: 'Slice details for one client message', ratio: 1.3, position: 'right' },
-    ],
-  },
-  {
-    id: 'field-crashes', group: 'ford', name: 'Ten field crashes, one cause', note: 'GDB on core dumps', year: '2025',
-    frames: [
-      { kind: 'figure', big: '10 crashes', small: 'reported from cars in the field' },
-      { kind: 'text', text: 'Cross-GDB on aarch64 core dumps, 23 frames symbolized by hand.' },
-      { kind: 'figure', big: '1 site', small: 'behind all ten' },
-      { kind: 'figure', big: '2 SIGABRTs', small: 'signatures matched to merged fixes' },
-      { kind: 'figure', big: '1 day', small: 'to close the duplicates' },
-    ],
-  },
-  {
-    id: 'evergreen', group: 'elsewhere', name: 'Evergreen Path', note: 'immigration agency website', year: '2024',
-    href: 'https://www.evergreenpathimmigration.com/',
-    frames: [
-      { kind: 'image', src: evergreenHome, alt: 'Home page of the Evergreen Path website', ratio: 1.68 },
-      { kind: 'image', src: evergreenPhone, alt: 'The website on a phone', ratio: 0.58, position: 'top' },
-      { kind: 'image', src: evergreenServices, alt: 'Services page with four destinations', ratio: 1.9 },
-      { kind: 'text', text: 'Built on Wix in English and Chinese for an immigration and study-abroad agency.' },
-    ],
-  },
-  {
-    id: 'log-source', group: 'ford', name: 'From log line to source line', note: 'VS Code extension', year: '2026',
-    frames: [
-      { kind: 'figure', big: '5,532', small: 'of 5,532 reference lines mapped right' },
-      { kind: 'figure', big: '3.1 s', small: 'click to source, was 95–288 s' },
-      { kind: 'figure', big: '101 repos', small: '326,175 log patterns indexed' },
-      { kind: 'figure', big: '170 ms', small: 'to open a log, was 2.2 s' },
-    ],
-  },
-  {
-    id: 'radar', group: 'elsewhere', name: 'Radar on a Pi', note: 'McMaster M.Eng. project', year: '2024',
-    href: 'https://www.linkedin.com/in/yongqi-pi/overlay/1734576283687/single-media-viewer/',
-    frames: [
-      { kind: 'image', src: piBoard, alt: 'Raspberry Pi 5 board', ratio: 1.35 },
-      { kind: 'text', text: 'TI radar-control C++ ported to ARM64 on a Raspberry Pi 5, pthread bugs fixed.' },
-      { kind: 'figure', big: 'Patent', small: 'application filed for the platform' },
-      { kind: 'image', src: piBoard, alt: 'The board’s USB and Ethernet ports', ratio: 0.8, position: 'right' },
-    ],
-  },
-  {
-    id: 'hangs', group: 'ford', name: 'Hangs and deadlocks', note: 'ASan, GDB, Valgrind', year: '2025–26',
-    frames: [
-      { kind: 'figure', big: '8 of 8', small: 'runs hung with ASan preload and fork(), 0 of 8 fixed' },
-      { kind: 'figure', big: '3,600 s', small: 'CI hang: a leaked IPC retry thread' },
-      { kind: 'figure', big: '100/100', small: 'clean runs, from 5 crashes in 50' },
-      { kind: 'figure', big: '500×', small: 'every test rerun, 0 failures' },
-    ],
-  },
-  {
-    id: 'resnet', group: 'elsewhere', name: 'ResNetToy', note: 'ResNet on encrypted CIFAR', year: '2023',
-    href: 'https://github.com/canyon/ResNetToy',
-    frames: [
-      { kind: 'image', src: resnetAugment, alt: 'Encrypted CIFAR training images', ratio: 2 },
-      { kind: 'image', src: resnetConv1, alt: 'Feature maps after the first convolution', ratio: 1 },
-      { kind: 'image', src: resnetLayer2, alt: 'Feature maps after the second layer', ratio: 1 },
-      { kind: 'image', src: resnetOutput, alt: 'Output activation map', ratio: 1 },
-      { kind: 'image', src: resnetAccuracy, alt: 'Accuracy curves for six runs', ratio: 1.39 },
-      { kind: 'image', src: resnetLayers, alt: 'Activations across layers', ratio: 2 },
-    ],
-  },
-  {
-    id: 'triage', group: 'ford', name: 'LLM triage, checked by hand', note: 'agents with guardrails', year: '2026',
-    frames: [
-      { kind: 'figure', big: '4,041', small: 'raw field events filtered' },
-      { kind: 'figure', big: '132 left', small: 'that need a person, 97% noise gone' },
-      { kind: 'figure', big: '252', small: 'static-analysis findings in 130 C++ modules' },
-      { kind: 'figure', big: '21 tickets', small: 'filed, all closed and verified' },
-      { kind: 'figure', big: '16 fixes', small: 'merged' },
-    ],
-  },
-];
-
-/* Showcase: one photograph cut across a board of tiles, with five colour tiles on it.
-   `wide` is cut 6 × 4 on wide screens, `tall` (a 1:2 crop of the same picture) 3 × 6 on narrow ones. */
-export const showcase = {
-  heading: 'Diagnostics over UDS',
-  facts: ['GetDTC: 65 trouble codes filtered in 27 µs', '16 failed downloads sorted by NRC', 'A 1 Hz tester behind 16 read timeouts'],
-  action: { label: 'Read the full record', href: '#experience' },
-  wide: obdPort,
-  tall: obdTall,
-  alt: 'OBD-II diagnostics port under a car dashboard, cut across the tiles',
+    },
+    {
+      id: 'log-source',
+      name: 'From log line to source line',
+      tools: 'VS Code extension',
+      year: '2026',
+      text: 'Click a line in a log and land on the code that printed it, at the commit the car ran.',
+      figures: [
+        { big: '3.1 s', small: 'to source, was 95–288 s' },
+        { big: '5,532', small: 'of 5,532 lines mapped right' },
+        { big: '101', small: 'repositories indexed' },
+      ],
+    },
+    {
+      id: 'hangs',
+      name: 'Hangs and deadlocks',
+      tools: 'ASan, GDB, Valgrind',
+      year: '2025–26',
+      text: 'A 180 s Jenkins hang proved to be an ASan preload plus fork(), shown with a 70-line reproducer. A 3,600 s one was a leaked IPC retry thread.',
+      figures: [
+        { big: '8 of 8', small: 'runs hung, 0 of 8 fixed' },
+        { big: '100/100', small: 'clean, from 5 crashes in 50' },
+      ],
+    },
+    {
+      id: 'triage',
+      name: 'LLM triage, checked by hand',
+      tools: 'agents with guardrails',
+      year: '2026',
+      text: 'Agents sort the field events and read 130 C++ modules; a person accepts or rejects every finding.',
+      figures: [
+        { big: '21', small: 'tickets filed, all verified' },
+        { big: '16', small: 'fixes merged' },
+      ],
+      show: { kind: 'funnel', from: 4041, to: 132, fromLabel: 'raw field events', toLabel: 'need a person' },
+    },
+  ],
 };
 
-/* Experience: two-ended rows in groups. `value` is the right-hand end. */
-export interface Row { name: string; value: string; logo?: ImageMetadata; href?: string }
-export interface Group { id: string; word: string; rows: Row[] }
+/* Things built on my own time: two to four pictures each, the first one shown, the next on hover. */
+export interface Side {
+  id: string;
+  name: string;
+  note: string;
+  year: string;
+  href: string;
+  text: string;
+  images: { src: ImageMetadata; alt: string; position?: string }[];
+}
 
-export const record: Group[] = [
+export const side: { title: string; items: Side[] } = {
+  title: 'On my own time',
+  items: [
+    {
+      id: 'tcptrace',
+      name: 'TcpTrace',
+      note: 'C++ TCP server, Perfetto traces',
+      year: '2026',
+      href: 'https://github.com/canyon/TcpTrace',
+      text: 'A multi-threaded TCP server and clients that trace every message into a Perfetto timeline.',
+      images: [
+        { src: tcpClient2, alt: 'Perfetto timeline of the client sends', position: 'left' },
+        { src: tcpServer, alt: 'Perfetto view of the server threads', position: 'left' },
+        { src: tcpClient1, alt: 'Slice details for one client message', position: 'left' },
+      ],
+    },
+    {
+      id: 'viewer',
+      name: '3D web viewer',
+      note: 'point clouds and GeoJSON',
+      year: '2025',
+      href: 'https://3d-web-viewer-pearl.vercel.app/',
+      text: 'React and Three.js. Drag in PCD, PLY, XYZ or GeoJSON files and look around.',
+      images: [
+        { src: viewerDetail, alt: 'A street point cloud rendered with Three.js' },
+        { src: viewerCloud, alt: 'The viewer with a point cloud file open' },
+        { src: viewerMap, alt: 'GeoJSON polygons on a map' },
+      ],
+    },
+    {
+      id: 'radar',
+      name: 'Radar on a Pi',
+      note: 'McMaster M.Eng. project',
+      year: '2024',
+      href: 'https://www.linkedin.com/in/yongqi-pi/overlay/1734576283687/single-media-viewer/',
+      text: 'TI radar control ported to ARM64 on a Raspberry Pi 5, pthread bugs fixed. A patent application was filed.',
+      images: [{ src: piBoard, alt: 'The Raspberry Pi 5 board' }],
+    },
+    {
+      id: 'evergreen',
+      name: 'Evergreen Path',
+      note: 'immigration agency website',
+      year: '2024',
+      href: 'https://www.evergreenpathimmigration.com/',
+      text: 'Built on Wix in English and Chinese for an immigration and study-abroad agency.',
+      images: [
+        { src: evergreenHome, alt: 'Home page of the Evergreen Path website', position: 'top' },
+        { src: evergreenServices, alt: 'Services page with four destinations', position: 'top' },
+      ],
+    },
+    {
+      id: 'resnet',
+      name: 'ResNetToy',
+      note: 'ResNet on encrypted CIFAR',
+      year: '2023',
+      href: 'https://github.com/canyon/ResNetToy',
+      text: 'Trains a ResNet on encrypted CIFAR images and draws what every layer sees.',
+      images: [
+        { src: resnetAugment, alt: 'Encrypted CIFAR training images' },
+        { src: resnetConv1, alt: 'Feature maps after the first convolution' },
+        { src: resnetAccuracy, alt: 'Accuracy curves for six runs' },
+      ],
+    },
+  ],
+};
+
+/* Experience: one block per place, newest first. Each row is two-ended: what was done, and its number. */
+export interface Row {
+  name: string;
+  value: string;
+  href?: string;
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  role: string;
+  where?: string;
+  when: string;
+  logo?: ImageMetadata;
+  href?: string;
+  rows: Row[];
+}
+
+export const experience: Place[] = [
   {
-    id: 'ford', word: 'Ford Motor Company, Ottawa',
+    id: 'ford',
+    name: 'Ford Motor Company',
+    role: 'Software developer, central gateway ECU: key management, then diagnostics',
+    where: 'Ottawa',
+    when: '2025 – now',
+    logo: fordLogo,
+    href: 'https://www.ford.ca/',
     rows: [
-      { logo: fordLogo, name: 'Software developer, central gateway ECU: key management, then diagnostics', value: '2025 – now', href: 'https://www.ford.ca/' },
       { name: 'Traced 10 field crashes to one site and two SIGABRT signatures with GDB on core dumps', value: '10 → 1' },
       { name: 'Fixed a GoogleTest crash in 19 CI pipelines: detached threads outlived their fixtures', value: '0 in 50,000' },
-      { name: 'Cleared an init-test crash and a mutex/epoll_wait deadlock found in core dumps', value: '100/100 clean' },
+      { name: 'Cleared an init-test crash and a mutex and epoll_wait deadlock found in core dumps', value: '100/100 clean' },
       { name: 'Proved a 180 s Jenkins hang was an ASan preload plus fork() deadlock, with a 70-line reproducer', value: '8/8 vs 0/8' },
       { name: 'Found a leaked IPC retry thread behind a 3,600 s CI hang after the GCC 9 to 13 move', value: '2 days' },
       { name: 'Hardened IPC decoders against malformed CAN-processor messages', value: '6 decoders' },
@@ -275,27 +365,42 @@ export const record: Group[] = [
     ],
   },
   {
-    id: 'evertz', word: 'Evertz Microsystems, Burlington',
+    id: 'evertz',
+    name: 'Evertz Microsystems',
+    role: 'Software developer, 12-month co-op',
+    where: 'Burlington',
+    when: '2023 – 24',
+    logo: evertzLogo,
+    href: 'https://evertz.com/',
     rows: [
-      { logo: evertzLogo, name: 'Software developer, 12-month co-op', value: '2023 – 24', href: 'https://evertz.com/' },
-      { name: 'Wrote a real-time C++ trace translator to Google Perfetto, diagnosis 25% faster', value: '25%' },
+      { name: 'Wrote a real-time C++ trace translator to Google Perfetto; diagnosis got faster', value: '−25% time' },
       { name: 'Put JPEG-XS into a custom FFmpeg build with multi-threaded RTP per RFC 9134', value: 'C++' },
       { name: 'Built a trace recorder in React, Next.js, Prisma and PostgreSQL', value: 'full stack' },
     ],
   },
   {
-    id: 'bosch', word: 'Bosch China, Shanghai',
+    id: 'bosch',
+    name: 'Bosch China',
+    role: 'Algorithm developer intern',
+    where: 'Shanghai',
+    when: '2021 – 22',
+    logo: boschLogo,
+    href: 'https://www.bosch.com.cn/',
     rows: [
-      { logo: boschLogo, name: 'Algorithm developer intern', value: '2021 – 22', href: 'https://www.bosch.com.cn/' },
       { name: 'Refactored a V2X ROS project with C++ design patterns', value: '−30% integration' },
       { name: 'Ray-traced free space on LiDAR point clouds with octree maps', value: 'LiDAR' },
       { name: 'Led a fusion framework for LiDAR, radar and camera occupancy grids', value: 'fusion' },
     ],
   },
   {
-    id: 'banma', word: 'Banma Network Technology (Alibaba), Shanghai',
+    id: 'banma',
+    name: 'Banma Network Technology (Alibaba)',
+    role: 'DevOps developer intern',
+    where: 'Shanghai',
+    when: '2021',
+    logo: banmaLogo,
+    href: 'https://www.ebanma.com/',
     rows: [
-      { logo: banmaLogo, name: 'DevOps developer intern', value: '2021', href: 'https://www.ebanma.com/' },
       { name: 'Automated deployment with Jenkins and Docker', value: '−50% time' },
       { name: 'Added RabbitMQ messaging between microservices', value: '−30% latency' },
       { name: 'Built a Node.js and ECharts monitor for cross-machine resource use', value: 'real time' },
@@ -303,32 +408,54 @@ export const record: Group[] = [
     ],
   },
   {
-    id: 'casia', word: 'Institute of Automation, Chinese Academy of Sciences, Beijing',
+    id: 'casia',
+    name: 'Institute of Automation, Chinese Academy of Sciences',
+    role: 'Software engineer intern',
+    where: 'Beijing',
+    when: '2021',
+    href: 'http://english.ia.cas.cn/',
     rows: [
-      { name: 'Software engineer intern', value: '2021', href: 'http://english.ia.cas.cn/' },
       { name: 'Wrote a PySerial controller for a robot’s motion system from its driver manual', value: 'Python' },
       { name: 'Built a 3D view of neural-network architectures in OpenGL and D3.js', value: 'OpenGL' },
     ],
   },
   {
-    id: 'freelance', word: 'Websites for small businesses',
+    id: 'freelance',
+    name: 'Websites for small businesses',
+    role: 'Freelance',
+    when: '2024',
     rows: [
-      { name: 'Evergreen Path Immigration, on Wix', value: '2024', href: 'https://www.evergreenpathimmigration.com/' },
-      { name: 'Offer Future, a Toronto study-abroad consultancy, on WordPress', value: '2024' },
+      { name: 'Evergreen Path Immigration, on Wix', value: 'Wix', href: 'https://www.evergreenpathimmigration.com/' },
+      { name: 'Offer Future, a Toronto study-abroad consultancy, on WordPress', value: 'WordPress' },
     ],
   },
   {
-    id: 'study', word: 'Study',
-    rows: [
-      { logo: mcmasterLogo, name: 'M.Eng., Computing and Software, McMaster University', value: 'GPA 11/12', href: 'https://www.mcmaster.ca/' },
-      { name: 'Radar and camera data platform on a Raspberry Pi 5, patent application filed', value: '2024' },
-      { name: 'B.Eng., Software Engineering, Dalian Maritime University', value: 'GPA 85/100', href: 'https://www.dlmu.edu.cn/' },
-    ],
+    id: 'mcmaster',
+    name: 'McMaster University',
+    role: 'M.Eng., Computing and Software, GPA 11/12',
+    where: 'Hamilton',
+    when: '2022 – 24',
+    logo: mcmasterLogo,
+    href: 'https://www.mcmaster.ca/',
+    rows: [{ name: 'Radar and camera data platform on a Raspberry Pi 5, patent application filed', value: 'patent' }],
   },
   {
-    id: 'honours', word: 'Honours',
+    id: 'aws',
+    name: 'Amazon Web Services',
+    role: 'AWS Certified Solutions Architect, Associate',
+    when: 'certified',
+    logo: awsLogo,
+    href: 'https://www.credly.com/badges/97fe86f6-4bdb-4265-9c3d-5a3107ab3360',
+    rows: [],
+  },
+  {
+    id: 'dlmu',
+    name: 'Dalian Maritime University',
+    role: 'B.Eng., Software Engineering, GPA 85/100',
+    where: 'Dalian',
+    when: '2017 – 21',
+    href: 'https://www.dlmu.edu.cn/',
     rows: [
-      { logo: awsLogo, name: 'AWS Certified Solutions Architect, Associate', value: 'Credly', href: 'https://www.credly.com/badges/97fe86f6-4bdb-4265-9c3d-5a3107ab3360' },
       { name: 'National Second Prize, China Undergraduate Mathematical Contest in Modeling', value: '2019' },
       { name: 'Honorable Mention, MCM/ICM', value: '2019' },
       { name: 'Provincial Third Prize, Lanqiao Cup, C/C++', value: '2019' },
@@ -336,15 +463,28 @@ export const record: Group[] = [
   },
 ];
 
+export const record = {
+  title: 'Experience',
+  lead: 'Ford, then a co-op and three internships, websites for two small businesses, two degrees and a certificate.',
+};
+
+export const photographs = {
+  title: 'Photographs',
+  lead: 'Away from the bench. Most are from a Fujifilm X-M5 on the way to somewhere.',
+  /** The photographs page, under its title. */
+  page: 'Newest first. Open one for its date, place and camera settings; the arrow keys move between them.',
+};
+
 export const contact = {
-  sentence: 'Write to me about embedded Linux and C++, test tooling, AI agents or a photograph you liked.',
-  question: 'A crash that won’t repeat?',
-  place: 'Ottawa, Canada. I usually reply within a day.',
+  question: 'Something to build?',
+  sentence: 'Write to me about car software, AI agents, test tooling, a website or a photograph you liked.',
+  reply: 'I usually reply within a day.',
   photo: ottawa,
   photoAlt: 'Skaters on the Rideau Canal below the Château Laurier, Ottawa',
+  photoCaption: 'The Rideau Canal in winter, Ottawa',
 };
 
 export const footer = {
-  statement: 'Embedded C++, test tools and photographs, from Ottawa.',
-  invitation: 'Write to me',
+  statement: 'Software and photographs, from Ottawa.',
+  template: 'This site is open source. Fork it, change one file and add your photographs.',
 };

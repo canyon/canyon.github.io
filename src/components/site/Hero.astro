@@ -1,0 +1,239 @@
+---
+// The first screen: the name at display size, one sentence, and a photograph developing in a darkroom panel.
+// Under the photograph lies the same picture set as text in safelight red; a fine pointer reads it through a lens.
+import { Image } from 'astro:assets';
+import path from 'node:path';
+import { buttonVariants } from '@/components/ui/button';
+import { hero } from '../../data/content';
+import { glyphs } from '../../lib/glyphs';
+import { loadHome } from '../../lib/photos';
+import { href } from '../../lib/url';
+
+const { photos } = await loadHome();
+const photo = photos[0];
+const file = path.join(process.cwd(), 'photos', photo.id);
+// Geist Mono advances 0.6em and the lines are set solid, so a character cell is 0.6 wide and 1 tall.
+const WIDE = { cols: 176, ratio: 2.2 };
+const TALL = { cols: 64, ratio: 0.8 };
+const rowsOf = (g: { cols: number; ratio: number }) => Math.round((g.cols / g.ratio) * 0.6);
+const [wide, tall] = await Promise.all([glyphs(file, WIDE.cols, rowsOf(WIDE)), glyphs(file, TALL.cols, rowsOf(TALL))]);
+const about = [photo.title, photo.place, photo.date].filter(Boolean).join(', ');
+const kit = [photo.camera, photo.settings].filter(Boolean).join(', ');
+const link = (to: string) => (to.startsWith('/') ? href(to) : to);
+---
+
+<section class="rails" aria-labelledby="hero-title">
+  <div class="grid gap-x-6 gap-y-8 px-4 pt-14 pb-10 md:px-6 md:pt-24 md:pb-14 lg:grid-cols-12">
+    <h1 id="hero-title" class="type-display lg:col-span-8">
+      <span class="block overflow-hidden pb-[0.06em]">
+        <span class="rise block" style="--i:0">{hero.name}</span>
+      </span>
+      <span class="sr-only">{` ${hero.verb} ${new Intl.ListFormat('en-GB').format(hero.things)}`}</span>
+      <span class="block overflow-hidden pb-[0.06em]" aria-hidden="true">
+        <span class="rise block text-faint" style="--i:1">
+          {hero.verb} <span class="slot" data-things>{hero.things.map((t) => <span>{t}</span>)}</span>
+        </span>
+      </span>
+    </h1>
+    <div class="rise lg:col-span-4 lg:self-end" style="--i:2">
+      <p class="max-w-[40ch] text-[17px] leading-relaxed text-muted-foreground">{hero.sentence}</p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        {
+          hero.actions.map((a, i) => (
+            <a href={link(a.href)} class={buttonVariants({ variant: i === 0 ? 'default' : 'outline', size: 'lg', className: 'px-4' })}>
+              {a.label}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <figure class="border-t border-border">
+    <div class="darkroom relative aspect-[4/5] overflow-hidden bg-darkroom md:aspect-[2.2/1]" data-darkroom>
+      <pre class="glyphs tall" style={`--cols:${TALL.cols}`} aria-hidden="true">{tall}</pre>
+      <pre class="glyphs wide" style={`--cols:${WIDE.cols}`} aria-hidden="true">{wide}</pre>
+      <Image
+        src={photo.image}
+        alt={photo.alt}
+        widths={[480, 800, 1280, 1920, 2560]}
+        sizes="(max-width: 1280px) 100vw, 1280px"
+        loading="eager"
+        fetchpriority="high"
+        class="photo absolute inset-0 size-full object-cover"
+      />
+      <span class="lens" aria-hidden="true"></span>
+    </div>
+    <figcaption class="flex items-baseline justify-between gap-6 px-4 py-3 font-mono text-xs text-faint md:px-6">
+      <span>{[about, kit].filter(Boolean).join(' · ') || 'Photograph'}</span>
+      <span class="hint hidden shrink-0">Hover to read it as text</span>
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  // The lens follows a fine pointer over the panel and shows the text under the photograph.
+  for (const room of document.querySelectorAll<HTMLElement>('[data-darkroom]')) {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) break;
+    room.addEventListener('pointermove', (e) => {
+      const box = room.getBoundingClientRect();
+      room.style.setProperty('--x', `${e.clientX - box.left}px`);
+      room.style.setProperty('--y', `${e.clientY - box.top}px`);
+    });
+    room.addEventListener('pointerenter', () => room.classList.add('is-reading'));
+    room.addEventListener('pointerleave', () => room.classList.remove('is-reading'));
+  }
+
+  // Under the name, one thing at a time slides up out of its window and the next follows, every few seconds while the
+  // name is in view and the page is showing. The pointer on the name holds it; reduced motion keeps the first.
+  const slot = document.querySelector<HTMLElement>('[data-things]');
+  if (slot && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const things = [...slot.children] as HTMLElement[];
+    const name = slot.closest('h1')!;
+    const timing: KeyframeAnimationOptions = { duration: 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' };
+    let at = 0;
+    let seen = true;
+    let held = false;
+    new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(name);
+    name.addEventListener('pointerenter', () => (held = true));
+    name.addEventListener('pointerleave', () => (held = false));
+    setInterval(() => {
+      if (!seen || held || document.hidden) return;
+      things[at].animate({ translate: ['0 0', '0 -110%'] }, timing);
+      at = (at + 1) % things.length;
+      things[at].animate({ translate: ['0 110%', '0 0'] }, timing);
+    }, 2800);
+  }
+</script>
+
+<style>
+  @property --r {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  .darkroom {
+    container-type: inline-size;
+    --x: 50%;
+    --y: 50%;
+    --r: 0px;
+    transition: --r 420ms var(--ease-out);
+  }
+
+  .darkroom.is-reading {
+    --r: clamp(84px, 9cqw, 128px);
+  }
+
+  .glyphs {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    overflow: hidden;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: calc(100cqw / (var(--cols) * 0.6));
+    line-height: 1;
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    white-space: pre;
+    color: #f05a35;
+    user-select: none;
+  }
+
+  /* Phones read the tall set, wider screens the wide one (here, not in classes: this rule's display wins over them). */
+  @media (min-width: 768px) {
+    .glyphs.tall {
+      display: none;
+    }
+  }
+
+  /* The window the things under the name slide through: one line tall, with room below for descenders. */
+  .slot {
+    display: inline-grid;
+    overflow: clip;
+    padding-bottom: 0.1em;
+    vertical-align: top;
+  }
+
+  .slot > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  .slot > :global(:not(:first-child)) {
+    translate: 0 110%;
+  }
+
+  @media (max-width: 767px) {
+    .glyphs.wide {
+      display: none;
+    }
+  }
+
+  .darkroom :global(.photo) {
+    mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.5px));
+  }
+
+  .lens {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    translate: -50% -50%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(240 90 53 / 0.75);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  .is-reading .lens {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hint {
+      display: inline;
+    }
+  }
+
+  /* The name rises out of its line once; the photograph develops over the text, as a print does in the tray. */
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 900ms var(--ease-out) calc(var(--i, 0) * 90ms) both;
+    }
+
+    .darkroom :global(.photo) {
+      animation: develop 2600ms var(--ease-out) 700ms both;
+    }
+
+    @keyframes rise {
+      from {
+        transform: translateY(105%);
+      }
+    }
+
+    div.rise {
+      animation-name: fade-up;
+    }
+
+    @keyframes fade-up {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+    }
+
+    @keyframes develop {
+      from {
+        opacity: 0;
+        filter: brightness(1.9) contrast(0.35);
+      }
+      55% {
+        opacity: 1;
+      }
+    }
+  }
+</style>

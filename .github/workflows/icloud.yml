@@ -16,7 +16,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A copy of this repository without the ICLOUD_ALBUM secret has nothing to copy, so its sync is skipped, not failed.
+  album:
+    runs-on: ubuntu-latest
+    outputs:
+      set: ${{ steps.album.outputs.set }}
+    steps:
+      - id: album
+        run: echo "set=${{ secrets.ICLOUD_ALBUM != '' }}" >> "$GITHUB_OUTPUT"
+
   sync:
+    needs: album
+    if: needs.album.outputs.set == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -38,4 +49,4 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -q -m 'Copy photographs from iCloud'
           git push
-          gh workflow run deploy.yml --ref master
+          gh workflow run deploy.yml --ref "$GITHUB_REF_NAME"

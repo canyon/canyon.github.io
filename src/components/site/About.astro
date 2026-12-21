@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import SectionHead from './SectionHead.astro';
+import { about } from '../../data/content';
+---
+
+<section class="rails ruled" aria-labelledby="about-title">
+  <SectionHead id="about-title" title="About" />
+  <div class="grid gap-x-6 gap-y-10 px-4 pb-16 md:grid-cols-12 md:px-6 md:pb-24">
+    <figure class="crop-marks mx-2.5 self-start md:col-span-4 md:mx-0" data-reveal>
+      <Image
+        src={about.portrait}
+        alt={about.portraitAlt}
+        widths={[360, 540, 720]}
+        sizes="(max-width: 767px) calc(100vw - 52px), 400px"
+        class="aspect-[4/5] w-full object-cover"
+      />
+    </figure>
+    <div class="md:col-span-7 md:col-start-6" data-reveal style="--i:1">
+      <p class="text-[clamp(1.375rem,1.1rem+1vw,2rem)] leading-snug tracking-tight text-balance">{about.lead}</p>
+      {
+        about.paragraphs.map((runs) => (
+          <p class="mt-6 max-w-[62ch] text-[17px] leading-relaxed text-muted-foreground">
+            {runs.map((r) =>
+              'href' in r && r.href ? (
+                <a href={r.href} class="text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">
+                  {r.text}
+                </a>
+              ) : (
+                r.text
+              ),
+            )}
+          </p>
+        ))
+      }
+      <dl class="mt-10 grid grid-cols-2 border-t border-border sm:grid-cols-4">
+        {
+          about.facts.map((f) => (
+            <div class="border-b border-border py-4 pr-4">
+              <dt class="font-mono text-xs text-faint">{f.label}</dt>
+              <dd class="mt-1.5 text-sm">{f.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</section>

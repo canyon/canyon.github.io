@@ -1,17 +1,21 @@
 ---
-import workSans from '@fontsource-variable/work-sans/files/work-sans-latin-wght-normal.woff2?url';
+import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import { getImage } from 'astro:assets';
+import share from '../assets/me/niagara.jpg';
+import { href } from '../lib/url';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  /** Adds the scroll entrances and counters of src/scripts/motion.ts. */
+  motion?: boolean;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, motion = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-// Self-hosted so the page never waits on (or is blocked from) a font CDN.
-const fontFace = `@font-face{font-family:'Work Sans';font-style:normal;font-weight:100 900;font-display:swap;src:url(${workSans}) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`;
+const card = await getImage({ src: share, width: 1000, format: 'jpg' });
 ---
 
 <!doctype html>
@@ -27,40 +31,26 @@ const fontFace = `@font-face{font-family:'Work Sans';font-style:normal;font-weig
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="theme-color" content="#111111" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={workSans} as="font" type="font/woff2" crossorigin />
-    <style is:inline set:html={fontFace} />
-    <script is:inline>document.documentElement.classList.add('js')</script>
+    <meta property="og:image" content={new URL(card.src, Astro.site)} />
+    <meta name="theme-color" content="#f5f7fa" />
+    <link rel="icon" href={href('/favicon.ico')} sizes="32x32" />
+    <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={href('/apple-touch-icon.png')} />
+    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin />
+    <!-- Before the first paint: light unless dark was chosen here before. -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        if (localStorage.getItem('theme') === 'dark') {
+          root.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0d14');
+        }
+      })();
+    </script>
   </head>
   <body>
     <slot />
-    <script>
-      import Lenis from 'lenis';
-      import 'lenis/dist/lenis.css';
-
-      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        // Weighted wheel scrolling for a mouse or trackpad; touch keeps the phone's own scrolling.
-        if (matchMedia('(pointer: fine)').matches) new Lenis({ lerp: 0.12, anchors: true, autoRaf: true });
-
-        // Section entrances: parts already on screen at load stay put; the rest rise once as they scroll in,
-        // when their top is about 88% of the way down the screen.
-        const io = new IntersectionObserver(
-          (entries) => {
-            for (const e of entries) {
-              if (!e.isIntersecting) continue;
-              e.target.classList.add('is-in');
-              io.unobserve(e.target);
-            }
-          },
-          { rootMargin: '0px 0px -12% 0px' },
-        );
-        for (const part of document.querySelectorAll('[data-reveal]')) {
-          if (part.getBoundingClientRect().top < innerHeight) part.classList.add('is-in');
-          else io.observe(part);
-        }
-        document.documentElement.classList.add('reveal-ready');
-      }
-    </script>
+    {motion && <script>import '../scripts/motion';</script>}
   </body>
 </html>
