@@ -1,0 +1,43 @@
+---
+// A value whose digits roll into place the first time it comes into view (src/scripts/motion.ts): each turns through
+// 0–9 once and stops on its own, left to right; the rest of the value stands still. The strips are generated content,
+// so the page's text, what screen readers say, and what a copy takes, is the value alone.
+// Set it in a line one em tall (leading-none): a digit's window is that line.
+interface Props {
+  value: string;
+}
+
+const { value } = Astro.props;
+let n = 0;
+const parts = [...value].map((c) => (/\d/.test(c) ? { d: Number(c), i: n++ } : c));
+---
+
+<span class="sr-only">{value}</span><span aria-hidden="true" data-enter
+  >{parts.map((p) => (typeof p === 'string' ? p : <span class="digit" style={`--d:${p.d};--i:${p.i}`} />))}</span
+>
+
+<style>
+  .digit {
+    display: inline-block;
+    height: 1em;
+    overflow: clip;
+    vertical-align: top;
+  }
+
+  .digit::before {
+    content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+    display: block;
+    white-space: pre;
+    translate: 0 calc((10 + var(--d)) * -1em);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.motion) [data-enter]:not(.is-in) .digit::before {
+      translate: 0 0;
+    }
+
+    .is-in .digit::before {
+      transition: translate 1200ms var(--ease-out) calc(var(--i) * 60ms);
+    }
+  }
+</style>

@@ -1,0 +1,100 @@
+---
+// The name at the page's full width: on one line where that leaves it big, else the given name over the family name.
+// The name in its own script, if there is one, follows at the height of the capitals, its ink standing on the
+// baseline (the subset's glyphs rise 0.86em and drop 0.1em). The size comes from profile.fit, the name's width in em.
+import { profile } from '../../data/content';
+
+interface Props {
+  /** The hero's h1, or the footer's close: a paragraph screen readers skip, since the page has said the name. */
+  as?: 'h1' | 'p';
+  id?: string;
+  /** The lines rise into place as the page loads (the hero) or the first time they come into view (the footer). */
+  rise: 'load' | 'view';
+}
+
+const { as: Tag = 'p', id, rise } = Astro.props;
+const words = profile.name.split(' ');
+const last = words.pop();
+---
+
+<div
+  class:list={['box', rise]}
+  style={`--line:${profile.fit.line};--stack:${profile.fit.stack}`}
+  data-enter={rise === 'view' ? '' : undefined}
+>
+  <Tag id={id} class="wordmark" aria-hidden={Tag === 'p' ? 'true' : undefined}>
+    <span class="line"><span class="ink" style="--i:0">{words.join(' ')}</span></span>{' '}
+    <span class="line">
+      <span class="ink" style="--i:1">
+        {last}{profile.native && <Fragment> <span class="native" lang={profile.native.lang}>{profile.native.name}</span></Fragment>}
+      </span>
+    </span>
+  </Tag>
+</div>
+
+<style>
+  .box {
+    container-type: inline-size;
+  }
+
+  .wordmark {
+    /* Pulls the first capital's side bearing out, so its stem lines up with the text below. */
+    margin-left: -0.07em;
+    font-size: calc(100cqi / var(--stack));
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  /* The window a line rises through: shut at the bottom only, and deep enough for the tail of the y. */
+  .line {
+    display: block;
+    clip-path: inset(-0.5em -0.5em 0 -0.5em);
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
+  }
+
+  .ink {
+    display: inline-block;
+  }
+
+  @container (min-width: 700px) {
+    .wordmark {
+      font-size: calc(100cqi / var(--line));
+    }
+
+    .line {
+      display: inline-block;
+    }
+  }
+
+  .native {
+    position: relative;
+    top: -0.1em;
+    font-family: var(--font-native);
+    font-size: 0.75em;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .load .ink {
+      animation: rise 900ms var(--ease-out) calc(var(--i) * 90ms) both;
+    }
+
+    @keyframes rise {
+      from {
+        translate: 0 105%;
+      }
+    }
+
+    :global(html.motion) .view:not(.is-in) .ink {
+      translate: 0 105%;
+    }
+
+    .view.is-in .ink {
+      transition: translate 900ms var(--ease-out) calc(var(--i) * 90ms);
+    }
+  }
+</style>

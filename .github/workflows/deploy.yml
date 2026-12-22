@@ -1,20 +1,20 @@
-# Type-checks and builds the site, then publishes it to GitHub Pages: on every push to the default branch (the
-# dashboard's commits included), and when the dashboard or the iCloud workflow starts it.
+# Type-checks and builds the site on every pull request, and publishes it to GitHub Pages on every push to the default
+# branch (the dashboard's commits included) and when the dashboard or the iCloud workflow starts it.
 name: Deploy
 
 on:
   push:
     branches: [master, main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Publishing runs one at a time and never cancels; a pull request's newer build replaces its older one.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('build-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -29,8 +29,12 @@ jobs:
           node-version: 24
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

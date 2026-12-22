@@ -1,8 +1,10 @@
 ---
-// The first screen: the name at display size, one sentence, and a photograph developing in a darkroom panel.
-// Under the photograph lies the same picture set as text in safelight red; a fine pointer reads it through a lens.
+// The first screen: the name at the page's width, what I build, and a photograph developing in a darkroom panel.
+// Under the photograph lies the same picture set as text in safelight red; a lens reads it, under a mouse or, on a
+// touch screen, above a finger held on the panel.
 import { Image } from 'astro:assets';
 import path from 'node:path';
+import Wordmark from './Wordmark.astro';
 import { buttonVariants } from '@/components/ui/button';
 import { hero } from '../../data/content';
 import { glyphs } from '../../lib/glyphs';
@@ -23,25 +25,26 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
 ---
 
 <section class="rails" aria-labelledby="hero-title">
-  <div class="grid gap-x-6 gap-y-8 px-4 pt-14 pb-10 md:px-6 md:pt-24 md:pb-14 lg:grid-cols-12">
-    <h1 id="hero-title" class="type-display lg:col-span-8">
-      <span class="block overflow-hidden pb-[0.06em]">
-        <span class="rise block" style="--i:0">{hero.name}</span>
+  <div class="px-4 pt-10 md:px-6 md:pt-16">
+    <Wordmark as="h1" id="hero-title" rise="load" />
+  </div>
+  <div class="grid gap-x-6 gap-y-6 px-4 pt-6 pb-10 md:px-6 md:pt-10 md:pb-14 lg:grid-cols-12 lg:items-end">
+    <p class="fade text-[clamp(2rem,1rem+3vw,4rem)] leading-none font-medium tracking-[-0.045em] lg:col-span-7" style="--i:2">
+      <span aria-hidden="true">
+        <span class="text-muted-foreground">{hero.verb}</span>{' '}
+        <span class="slot" data-things>{hero.things.map((t) => <span>{t}</span>)}</span>
       </span>
-      <span class="sr-only">{` ${hero.verb} ${new Intl.ListFormat('en-GB').format(hero.things)}`}</span>
-      <span class="block overflow-hidden pb-[0.06em]" aria-hidden="true">
-        <span class="rise block text-faint" style="--i:1">
-          {hero.verb} <span class="slot" data-things>{hero.things.map((t) => <span>{t}</span>)}</span>
-        </span>
-      </span>
-    </h1>
-    <div class="rise lg:col-span-4 lg:self-end" style="--i:2">
-      <p class="max-w-[40ch] text-[17px] leading-relaxed text-muted-foreground">{hero.sentence}</p>
+      <span class="sr-only">{`${hero.verb} ${new Intl.ListFormat('en-GB').format(hero.things)}`}</span>
+    </p>
+    <div class="fade lg:col-span-5 lg:col-start-8" style="--i:3">
+      <p class="max-w-[44ch] text-lg leading-relaxed text-muted-foreground">{hero.sentence}</p>
       <div class="mt-6 flex flex-wrap gap-2">
         {
           hero.actions.map((a, i) => (
             <a href={link(a.href)} class={buttonVariants({ variant: i === 0 ? 'default' : 'outline', size: 'lg', className: 'px-4' })}>
-              {a.label}
+              <span class="roll">
+                <span data-text={a.label}>{a.label}</span>
+              </span>
             </a>
           ))
         }
@@ -60,48 +63,94 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
         sizes="(max-width: 1280px) 100vw, 1280px"
         loading="eager"
         fetchpriority="high"
-        class="photo absolute inset-0 size-full object-cover"
+        draggable="false"
+        class="photo absolute -inset-px size-[calc(100%+2px)] max-w-none object-cover"
       />
       <span class="lens" aria-hidden="true"></span>
     </div>
     <figcaption class="flex items-baseline justify-between gap-6 px-4 py-3 font-mono text-xs text-faint md:px-6">
       <span>{[about, kit].filter(Boolean).join(' · ') || 'Photograph'}</span>
-      <span class="hint hidden shrink-0">Hover to read it as text</span>
+      <span class="hint shrink-0"><span class="by-mouse">Hover</span><span class="by-touch">Touch and hold</span> to read it as text</span>
     </figcaption>
   </figure>
 </section>
 
 <script>
-  // The lens follows a fine pointer over the panel and shows the text under the photograph.
+  // The lens shows the text under the photograph. A mouse or a pen moves it by hovering. A finger held still on the
+  // panel for a moment brings it up above the finger, where the finger does not cover it, and dragging moves it; a
+  // finger that moves off at once is a scroll, and the page scrolls.
+  const HOLD = 300; // ms a finger rests before the lens comes up
+  const SLOP = 10; // px it may wander in that time
   for (const room of document.querySelectorAll<HTMLElement>('[data-darkroom]')) {
-    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) break;
-    room.addEventListener('pointermove', (e) => {
+    const at = (x: number, y: number, lift = 0) => {
       const box = room.getBoundingClientRect();
-      room.style.setProperty('--x', `${e.clientX - box.left}px`);
-      room.style.setProperty('--y', `${e.clientY - box.top}px`);
-    });
-    room.addEventListener('pointerenter', () => room.classList.add('is-reading'));
-    room.addEventListener('pointerleave', () => room.classList.remove('is-reading'));
+      room.style.setProperty('--x', `${x - box.left}px`);
+      room.style.setProperty('--y', `${y - box.top - lift}px`);
+    };
+    room.addEventListener('pointermove', (e) => e.pointerType !== 'touch' && at(e.clientX, e.clientY));
+    room.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && room.classList.add('is-reading'));
+    room.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && room.classList.remove('is-reading'));
+
+    // The lens's radius is clamp(84px, 9cqw, 128px) (below); it rises that far and a little more above the finger.
+    const lift = () => Math.min(128, Math.max(84, room.clientWidth * 0.09)) + 28;
+    let timer = 0;
+    let start: { x: number; y: number } | undefined;
+    let point = { x: 0, y: 0 };
+    let reading = false;
+    const end = () => {
+      clearTimeout(timer);
+      start = undefined;
+      reading = false;
+      room.classList.remove('is-reading');
+    };
+    room.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length > 1) return end();
+        point = start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        timer = window.setTimeout(() => {
+          reading = true;
+          at(point.x, point.y, lift());
+          room.classList.add('is-reading');
+        }, HOLD);
+      },
+      { passive: true },
+    );
+    room.addEventListener(
+      'touchmove',
+      (e) => {
+        point = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        if (reading) {
+          e.preventDefault();
+          at(point.x, point.y, lift());
+        } else if (start && Math.hypot(point.x - start.x, point.y - start.y) > SLOP) end();
+      },
+      { passive: false },
+    );
+    room.addEventListener('touchend', end);
+    room.addEventListener('touchcancel', end);
+    // A held finger opens the image menu on Android; while it reads, it does not.
+    room.addEventListener('contextmenu', (e) => start && e.preventDefault());
   }
 
   // Under the name, one thing at a time slides up out of its window and the next follows, every few seconds while the
-  // name is in view and the page is showing. The pointer on the name holds it; reduced motion keeps the first.
+  // line is in view and the page is showing. The pointer on the line holds it; reduced motion keeps the first.
   const slot = document.querySelector<HTMLElement>('[data-things]');
   if (slot && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     const things = [...slot.children] as HTMLElement[];
-    const name = slot.closest('h1')!;
+    const line = slot.closest('p')!;
     const timing: KeyframeAnimationOptions = { duration: 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' };
     let at = 0;
     let seen = true;
     let held = false;
-    new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(name);
-    name.addEventListener('pointerenter', () => (held = true));
-    name.addEventListener('pointerleave', () => (held = false));
+    new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(line);
+    line.addEventListener('pointerenter', () => (held = true));
+    line.addEventListener('pointerleave', () => (held = false));
     setInterval(() => {
       if (!seen || held || document.hidden) return;
-      things[at].animate({ translate: ['0 0', '0 -110%'] }, timing);
+      things[at].animate({ translate: ['0 0', '0 -110%'], visibility: ['visible', 'hidden'] }, timing);
       at = (at + 1) % things.length;
-      things[at].animate({ translate: ['0 110%', '0 0'] }, timing);
+      things[at].animate({ translate: ['0 110%', '0 0'], visibility: ['visible', 'visible'] }, timing);
     }, 2800);
   }
 </script>
@@ -119,6 +168,9 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
     --y: 50%;
     --r: 0px;
     transition: --r 420ms var(--ease-out);
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .darkroom.is-reading {
@@ -139,7 +191,6 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
     font-variant-ligatures: none;
     white-space: pre;
     color: #f05a35;
-    user-select: none;
   }
 
   /* Phones read the tall set, wider screens the wide one (here, not in classes: this rule's display wins over them). */
@@ -149,7 +200,13 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
     }
   }
 
-  /* The window the things under the name slide through: one line tall, with room below for descenders. */
+  @media (max-width: 767px) {
+    .glyphs.wide {
+      display: none;
+    }
+  }
+
+  /* The window the things slide through: one line tall, with room below for descenders. */
   .slot {
     display: inline-grid;
     overflow: clip;
@@ -163,12 +220,7 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
 
   .slot > :global(:not(:first-child)) {
     translate: 0 110%;
-  }
-
-  @media (max-width: 767px) {
-    .glyphs.wide {
-      display: none;
-    }
+    visibility: hidden;
   }
 
   .darkroom :global(.photo) {
@@ -193,30 +245,30 @@ const link = (to: string) => (to.startsWith('/') ? href(to) : to);
     opacity: 1;
   }
 
+  /* The hint names the way this screen reads: hovering where a mouse is the main pointer, else holding. */
+  .by-mouse {
+    display: none;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .hint {
+    .by-mouse {
       display: inline;
+    }
+
+    .by-touch {
+      display: none;
     }
   }
 
-  /* The name rises out of its line once; the photograph develops over the text, as a print does in the tray. */
+  /* What I build and the rest fade up after the name; the photograph develops over the text, as a print does in the
+     tray. */
   @media (prefers-reduced-motion: no-preference) {
-    .rise {
-      animation: rise 900ms var(--ease-out) calc(var(--i, 0) * 90ms) both;
+    .fade {
+      animation: fade-up 900ms var(--ease-out) calc(var(--i, 0) * 90ms) both;
     }
 
     .darkroom :global(.photo) {
       animation: develop 2600ms var(--ease-out) 700ms both;
-    }
-
-    @keyframes rise {
-      from {
-        transform: translateY(105%);
-      }
-    }
-
-    div.rise {
-      animation-name: fade-up;
     }
 
     @keyframes fade-up {

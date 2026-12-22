@@ -27,6 +27,13 @@ import awsLogo from '../assets/logos/aws.png';
 export const profile = {
   name: 'Raymond Pi',
   legal: 'Yongqi Pi',
+  /** The name in its own script, beside the name in the hero and the footer; `undefined` for none. Its glyphs come
+      from a font subset (src/assets/fonts/native.woff2, see global.css), so a new name needs a new subset. */
+  native: { name: '皮永琪', lang: 'zh-Hans' } as { name: string; lang: string } | undefined,
+  /** The hero and the footer set the name at the page's width from its width in em, in Geist at -0.05em: `line` on
+      one line with the native name, `stack` for its longer line when the given name sits over the family name.
+      Another name needs new numbers: the README shows how to measure them. */
+  fit: { line: 7.4, stack: 3.98 },
   role: 'Software developer at Ford',
   email: 'yongqi.pi@outlook.com',
   linkedin: 'https://www.linkedin.com/in/yongqi-pi/',
@@ -41,7 +48,7 @@ export const [emailUser, emailDomain] = profile.email.split('@');
 export const meta = {
   title: 'Raymond Pi, software developer at Ford in Ottawa',
   description:
-    'Raymond (Yongqi) Pi, software developer at Ford in Ottawa: C++ on embedded Linux in cars, AI agents, test tooling, web apps and photographs.',
+    'Raymond (Yongqi) Pi, 皮永琪, software developer at Ford in Ottawa: C++ on embedded Linux in cars, AI agents, test tooling, web apps and photographs.',
 };
 
 /* Section links: the header, the phone menu and the command menu (⌘K) all list these. */
@@ -55,7 +62,6 @@ export const nav = [
 /* The hero's photograph is the cover (the dashboard's Cover switch), else the newest featured one, else the newest.
    Under the name: `verb` and one of `things` at a time, a few seconds each; reduced motion keeps the first. */
 export const hero = {
-  name: 'Raymond Pi',
   verb: 'builds',
   things: ['car software', 'AI agents', 'test tooling', 'web apps'],
   sentence: 'Software developer at Ford in Ottawa, after Evertz and Bosch. On weekends I take photographs.',
@@ -98,12 +104,15 @@ export const about = {
       { text: '. Away from work I take photographs, mostly on a Fujifilm X-M5.' },
     ],
   ],
+  /* Two or three to a row; a value in another script names its language in `lang`. */
   facts: [
     { label: 'Based in', value: 'Ottawa, Canada' },
     { label: 'Now', value: 'Ford, since April 2025' },
     { label: 'Languages', value: 'C++, Python, TypeScript' },
     { label: 'Speaks', value: 'English, Mandarin' },
-  ],
+    { label: 'Legal name', value: 'Yongqi Pi' },
+    { label: 'Chinese name', value: '皮永琪', lang: 'zh-Hans' },
+  ] as { label: string; value: string; lang?: string }[],
 };
 
 /* Work at Ford: one card each, in this order on a 12-column grid (spans 7 5 / 5 7 / 4 4 4, then again).
@@ -292,8 +301,8 @@ export const side: { title: string; items: Side[] } = {
       name: 'Evergreen Path',
       note: 'immigration agency website',
       year: '2024',
-      href: 'https://www.evergreenpathimmigration.com/',
-      text: 'Built on Wix in English and Chinese for an immigration and study-abroad agency.',
+      href: 'https://www.evergreenpath.ca/',
+      text: 'Built on Wix in English and Chinese for a Toronto immigration and study-abroad agency.',
       images: [
         { src: evergreenHome, alt: 'Home page of the Evergreen Path website', position: 'top' },
         { src: evergreenServices, alt: 'Services page with four destinations', position: 'top' },
@@ -393,7 +402,7 @@ export const experience: Place[] = [
     role: 'Freelance',
     when: '2024',
     rows: [
-      { name: 'Evergreen Path Immigration, on Wix', value: 'Wix', href: 'https://www.evergreenpathimmigration.com/' },
+      { name: 'Evergreen Path Immigration, on Wix', value: 'Wix', href: 'https://www.evergreenpath.ca/' },
       { name: 'Offer Future, a Toronto study-abroad consultancy, on WordPress', value: 'WordPress' },
     ],
   },

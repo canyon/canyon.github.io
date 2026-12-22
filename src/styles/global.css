@@ -4,12 +4,22 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+/* The name in its own script (profile.native), in Noto Sans CJK SC Bold cut down to that name's characters
+   (src/assets/fonts/native.woff2, SIL Open Font License 1.1). A new name needs a new subset: see the README. */
+@font-face {
+  font-family: "Native Name";
+  src: url("../assets/fonts/native.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 /* Light is the default; html.dark (set from localStorage before the first paint) switches every token below. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-native: "Native Name", var(--font-sans);
   --font-heading: var(--font-sans);
 
   --color-background: var(--background);
@@ -58,17 +68,20 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-/* One easing curve and a few durations for everything that moves. */
+/* One easing curve and a few durations for everything that moves; nothing meant to be read sits below 13px, so the
+   small size (captions, labels, figures' notes) is 13px. */
 @theme {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 160ms;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
 }
 
 /* Ink ramp: a test bench at night and a darkroom. Three text roles (foreground, muted-foreground, faint),
    one accent (signal, the safelight red that also marks the one crash). */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.25rem;
   --background: #f5f7fa;
   --foreground: #111827;
   --card: #ffffff;
@@ -167,7 +180,7 @@
   }
 
   body {
-    @apply min-h-dvh overflow-x-clip bg-background text-[15px] leading-relaxed text-foreground;
+    @apply min-h-dvh overflow-x-clip bg-background text-base leading-relaxed text-foreground;
   }
 
   ::selection {
@@ -242,19 +255,54 @@
   }
 }
 
-/* Display type: size and tracking carry the hierarchy, weight stays at 500. */
+/* Display type: size and tracking carry the hierarchy, weight stays at 500. The two are close on purpose: the page
+   has one very large size (these, and the name in the hero and the footer) and one small one. */
 @utility type-display {
-  font-size: clamp(2.5rem, 1.1rem + 5.4vw, 6rem);
-  line-height: 0.96;
-  letter-spacing: -0.045em;
+  font-size: clamp(3rem, 0.5rem + 9vw, 9rem);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
   font-weight: 500;
 }
 
 @utility type-title {
-  font-size: clamp(2rem, 1.25rem + 2.4vw, 3.5rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.75rem, 0.5rem + 7.6vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.048em;
   font-weight: 500;
+}
+
+/* Hover on a link or a button rolls its label up and the same words follow from below. The copy is the inner
+   span's data-text, generated content with empty alternative text, so it is never read twice. */
+@layer components {
+  .roll {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: top;
+  }
+
+  .roll > span {
+    display: block;
+    position: relative;
+  }
+
+  .roll > span::after {
+    content: attr(data-text);
+    content: attr(data-text) / "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .roll > span {
+      transition: translate 360ms var(--ease-out);
+    }
+
+    :is(a, button):hover .roll > span {
+      translate: 0 -100%;
+    }
+  }
 }
 
 /* Scroll entrances: a part rises 8px and fades in once, the first time it comes into view (src/scripts/motion.ts). */
