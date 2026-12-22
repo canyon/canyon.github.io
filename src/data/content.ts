@@ -21,7 +21,6 @@ import portrait from '../assets/me/bronco.jpg';
 import fordLogo from '../assets/logos/ford.png';
 import evertzLogo from '../assets/logos/evertz.png';
 import boschLogo from '../assets/logos/bosch.png';
-import banmaLogo from '../assets/logos/banma.png';
 import mcmasterLogo from '../assets/logos/mcmaster.png';
 import awsLogo from '../assets/logos/aws.png';
 
@@ -59,7 +58,7 @@ export const hero = {
   name: 'Raymond Pi',
   verb: 'builds',
   things: ['car software', 'AI agents', 'test tooling', 'web apps'],
-  sentence: 'Software developer at Ford in Ottawa, after Evertz, Bosch and Banma. On weekends I take photographs.',
+  sentence: 'Software developer at Ford in Ottawa, after Evertz and Bosch. On weekends I take photographs.',
   actions: [
     { label: 'See the work', href: '#work' },
     { label: 'Photographs', href: '/photographs/' },
@@ -90,12 +89,8 @@ export const about = {
     [
       { text: 'Before Ford I wrote C++ tracing tools at ' },
       { text: 'Evertz', href: 'https://evertz.com/' },
-      { text: ', LiDAR and sensor-fusion code at ' },
+      { text: ', and LiDAR and sensor-fusion code at ' },
       { text: 'Bosch', href: 'https://www.bosch.com.cn/' },
-      { text: ', deployment pipelines at ' },
-      { text: 'Banma', href: 'https://www.ebanma.com/' },
-      { text: ' and robot tools at the ' },
-      { text: 'Chinese Academy of Sciences', href: 'http://english.ia.cas.cn/' },
       { text: '. I studied at ' },
       { text: 'McMaster', href: 'https://www.mcmaster.ca/' },
       { text: ' and ' },
@@ -393,33 +388,6 @@ export const experience: Place[] = [
     ],
   },
   {
-    id: 'banma',
-    name: 'Banma Network Technology (Alibaba)',
-    role: 'DevOps developer intern',
-    where: 'Shanghai',
-    when: '2021',
-    logo: banmaLogo,
-    href: 'https://www.ebanma.com/',
-    rows: [
-      { name: 'Automated deployment with Jenkins and Docker', value: '−50% time' },
-      { name: 'Added RabbitMQ messaging between microservices', value: '−30% latency' },
-      { name: 'Built a Node.js and ECharts monitor for cross-machine resource use', value: 'real time' },
-      { name: 'Shipped microservice features for a DevOps platform in Django', value: '10+' },
-    ],
-  },
-  {
-    id: 'casia',
-    name: 'Institute of Automation, Chinese Academy of Sciences',
-    role: 'Software engineer intern',
-    where: 'Beijing',
-    when: '2021',
-    href: 'http://english.ia.cas.cn/',
-    rows: [
-      { name: 'Wrote a PySerial controller for a robot’s motion system from its driver manual', value: 'Python' },
-      { name: 'Built a 3D view of neural-network architectures in OpenGL and D3.js', value: 'OpenGL' },
-    ],
-  },
-  {
     id: 'freelance',
     name: 'Websites for small businesses',
     role: 'Freelance',
@@ -465,7 +433,7 @@ export const experience: Place[] = [
 
 export const record = {
   title: 'Experience',
-  lead: 'Ford, then a co-op and three internships, websites for two small businesses, two degrees and a certificate.',
+  lead: 'Ford, then a co-op and an internship, websites for two small businesses, two degrees and a certificate.',
 };
 
 export const photographs = {
